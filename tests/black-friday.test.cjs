@@ -10,7 +10,7 @@ const regular = {uid:'regular', title:'Regular', size:'42', qty:1, price:2000};
 const body = {num:'ULT-BF-abcd1234abcd1234', fio:'Fixture', phone:'fixture', payment:'card', promoCode:'SALE1'};
 const reply = (data, status = 200) => new Response(JSON.stringify(data), {status});
 
-function setup(t, upstream) {
+function setup(t, upstream, clearancePrice = 1990) {
   for (const [key,value] of Object.entries({
     SUPABASE_URL:'https://store.example.invalid', SUPABASE_SERVICE_ROLE_KEY:'fixture',
     KEYCRM_TOKEN:'fixture', WAYFORPAY_MERCHANT:'fixture', WAYFORPAY_SECRET:'fixture', TURNSTILE_SECRET:''
@@ -27,7 +27,7 @@ function setup(t, upstream) {
       const breakdown = input.map(line => {
         const campaignPrices = {'bfoffer-aganta-thermo-oreo':4890, 'bfoffer-hunk-thermo-black':4890,
           'bfoffer-aganta-aqva':3890, 'bfoffer-aganta-salvia':3890};
-        const unit = campaignPrices[line.uid] ?? (arrivals.has(line.uid) ? 1990 : line.uid === pair.uid ? pair.price : regular.price);
+        const unit = campaignPrices[line.uid] ?? (arrivals.has(line.uid) ? clearancePrice : line.uid === pair.uid ? pair.price : regular.price);
         if (line.uid.startsWith('bf26-')) assert.equal(line.promo_pct,0);
         return {...line, unit_price:unit, line_total:unit*line.qty};
       });
@@ -116,6 +116,28 @@ test('two burgundy pairs keep their fixed unit price in the order, CRM and card 
   const confirmation=await invoke(payment,{...cart,orderReference:body.num});
   assert.equal(confirmation.code,200);
   assert.equal(confirmation.body.chargedAmount,3980);
+});
+
+test('summer clearance uses the current server price in the saved order, CRM and payment, not the old cart price', async t => {
+  const summer = arrivals.get('bf26-n23-ua1-mint-mesh');
+  assert.ok(summer);
+  const line = {uid:summer.uid, title:summer.title, size:'42', qty:2, price:1990, saleItem:true, promo_pct:30};
+  let saved, crm;
+  setup(t, (path, opts) => {
+    if (path.endsWith('/ulhome_orders')) {
+      if (opts.method === 'PATCH') return reply({});
+      saved = JSON.parse(opts.body);
+      return reply([{id:saved.id, number:126}]);
+    }
+    if (path.endsWith('/ulhome_products')) return reply([summer]);
+    if (path === '/v1/order') {crm = JSON.parse(opts.body); return reply({id:126});}
+    assert.fail(path);
+  }, 1590);
+  const cart = {...body, items:[line]};
+  assert.equal((await invoke(order,cart)).code,200);
+  assert.equal(saved.total,3180);
+  assert.deepEqual(crm.products.map(p=>[p.price,p.quantity]),[[1590,2]]);
+  assert.equal((await invoke(payment,{...cart,orderReference:body.num})).body.chargedAmount,3180);
 });
 
 test('a sold pair stops checkout before CRM and legacy deductions', async t => {

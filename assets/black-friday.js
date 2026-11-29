@@ -14,6 +14,8 @@
   const newGrid = byId('new-products');
   const newSizeSelect = byId('new-photo-size');
   const sizes = byId('sizes');
+  const collections = window.BFClearanceCollections;
+  const groupLinks = byId('stock-size-groups');
   const detail = byId('detail');
   const guide = byId('guide');
   const zoom = byId('zoom');
@@ -29,7 +31,7 @@
   const prices = item => (item.oldPrice ? '<s>'+money(item.oldPrice)+'</s> ' : '') + money(item.price);
   function sizesLabel(item) {
     if (!multiple(item)) return sizeLabel(item);
-    const offered = variants(item).filter(v => v.available === item.available);
+    const offered = collections.visibleVariants(item, activeGroup, activeSize);
     return 'EU ' + offered.map(v => v.size).join(', ');
   }
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -119,7 +121,7 @@
   const heroUid = 'bf26-02-ua11-blue-mesh-42';
   const viewNames = {studio:'На білому', macro:'Деталь', actual:'Фото пари', side:'Інший ракурс', worn:'На нозі', rear:'Ракурс збоку'};
   const basketKey = 'ultera_cart';
-  let items = [], activeSize = '', sort = 'edit', activeUid = null, activeView = 'studio';
+  let items = [], activeSize = '', activeGroup = '', sort = 'edit', activeUid = null, activeView = 'studio';
   let pendingRefresh, hasLoaded = false, noticeTimer, gesture, activeVariant = '';
 
   function basket() {
@@ -243,24 +245,25 @@
     const id=escape(item.uid), article=escape(displayName(item)), size=escape(sizesLabel(item));
     return '<article class="card" id="pair-'+id+'"><div class="card-media">'+
       '<button class="product-photo" type="button" data-open="'+id+'" aria-label="Розглянути '+article+', '+escape(item.color)+', '+size+'">'+visual(item,'studio',index>=6)+'</button>'+
-      '<div class="media-badges"><span class="size-tag">'+size+'</span>'+conditionBadge(item)+'</div>'+
+      '<div class="media-badges"><span class="size-tag">'+size+'</span>'+conditionBadge(item)+'</div><span class="photo-price">'+money(item.price)+'</span>'+
       '</div><div class="card-info"><h3><button type="button" class="article-link" data-open="'+id+'">'+article+'</button></h3>'+seasonLine(item)+colour(item)+
       '<div class="card-action"><span class="price">'+prices(item)+'</span>'+purchaseAction(item)+'</div></div></article>';
   }
   function arrivalCard(item) {
     const name=escape(displayName(item)), color=escape(item.color);
-    const labels=variants(item).map(v=>'<li>'+escape(sizeLabel(v))+'</li>').join('');
+    const offered=collections.visibleVariants(item,activeGroup,activeSize);
+    const labels=offered.map(v=>'<li>'+escape(sizeLabel(v))+'</li>').join('');
     const alt=name+' · '+color;
     const url=new URL(location.href);
     url.searchParams.set('pair',item.uid);
     url.hash='new-pairs';
     return '<article class="new-photo-card" id="pair-'+escape(item.uid)+'"><a class="new-photo-link" data-open="'+escape(item.uid)+'" href="'+escape(url.href)+'" aria-haspopup="dialog" aria-label="Відкрити картку · '+alt+'">'+
-      '<img loading="lazy" decoding="async" width="640" height="480" src="'+escape(item.photo)+'" alt="'+alt+'"></a><div class="new-photo-info">'+
+      '<img loading="lazy" decoding="async" width="640" height="480" src="'+escape(item.photo)+'" alt="'+alt+'"><span class="photo-size">EU '+escape(offered.map(v=>v.size).join(', '))+'</span><span class="photo-price">'+money(item.price)+'</span></a><div class="new-photo-info">'+
       '<h3><button type="button" class="article-link" data-open="'+escape(item.uid)+'">'+name+'</button></h3><p>'+color+'</p>'+seasonLine(item)+
       '<ul aria-label="Розміри та довжина устілки">'+labels+'</ul><div class="card-action"><span class="price">'+prices(item)+'</span>'+purchaseAction(item)+'</div></div></article>';
   }
   function render() {
-    const selection=items.filter(item=>variants(item).some(v=>v.available && (!activeSize || v.size===activeSize)));
+    const selection=collections.selection(items,activeGroup,activeSize);
     selection.sort((a,b)=>{
       const byPrice=sort==='low'?a.price-b.price:sort==='high'?b.price-a.price:0;
       return byPrice || (notes[a.uid]?.rank??999)-(notes[b.uid]?.rank??999);
@@ -275,6 +278,11 @@
     grid.innerHTML=previous.length?previous.map(tile).join(''):'<p class="empty">Наразі пар немає.</p>';
     newGrid.innerHTML=arrivals.length?arrivals.map(arrivalCard).join(''):'<p class="empty">Пар цього розміру зараз немає.</p>';
     byId('new-sale-section').hidden=!items.some(newArrival);
+    byId('stock-selection-count').textContent=activeGroup?'У добірці: '+collections.pairCount(items,activeGroup,activeSize)+' пар. Лише складські залишки.':'';
+    groupLinks.querySelectorAll('a').forEach(link=>{
+      if(link.dataset.stockGroup===activeGroup) link.setAttribute('aria-current','true');
+      else link.removeAttribute('aria-current');
+    });
     syncBasket();
   }
   function syncHero() {
@@ -291,7 +299,7 @@
     if(prices.length) byId('starting-price').textContent='від '+money(Math.min(...prices));
   }
   function fillSizes() {
-    const free=items.flatMap(variants).filter(v=>v.available);
+    const free=items.flatMap(item=>collections.visibleVariants(item,activeGroup));
     const all=[...new Set(free.map(v=>v.size))].sort((a,b)=>Number(a)-Number(b));
     sizes.innerHTML='<button type="button" data-size="" aria-label="Усі розміри">Усі</button>'+all.map(size=>{
       const lengths=new Set(free.filter(v=>v.size===size).map(v=>centimeters(v.cm)));
@@ -300,6 +308,21 @@
       return '<button type="button" data-size="'+escape(size)+'" aria-label="'+label+'">'+escape(size)+(cm?'<small>'+escape(cm)+'</small>':'')+'</button>';
     }).join('');
     newSizeSelect.replaceChildren(new Option('Усі розміри',''), ...all.map(size=>new Option(sizeLabel(free.find(v=>v.size===size)),size)));
+  }
+  function collectionUrl(key) {
+    const url=new URL(location.href);
+    for(const param of ['pair','size','stock_size']) url.searchParams.delete(param);
+    if(key) url.searchParams.set('stock_size',key);
+    url.hash='pairs';
+    return url;
+  }
+  function fillGroups() {
+    byId('stock-collections').hidden=!items.some(collections.stock);
+    groupLinks.innerHTML=collections.groups.map(group=>{
+      const count=collections.pairCount(items,group.key);
+      return '<a data-stock-group="'+group.key+'" href="'+escape(collectionUrl(group.key).href)+'"><strong>'+group.label+'</strong><span>'+count+' пар у наявності</span></a>';
+    }).join('');
+    byId('all-offers').href=collectionUrl('').href;
   }
   function changeFilter(key,value) {
     const url=new URL(location.href);
@@ -310,11 +333,12 @@
   function syncRoute(force=false) {
     const query=new URLSearchParams(location.search);
     const size=query.get('size')||'';
-    const newSize=items.some(item=>variants(item).some(v=>v.available && v.size===size))?size:'';
+    const newGroup=collections.normalize(query.get('stock_size'));
+    const newSize=items.some(item=>collections.visibleVariants(item,newGroup,size).length)?size:'';
     const newSort=['low','high'].includes(query.get('sort'))?query.get('sort'):'edit';
-    const changed=newSize!==activeSize || newSort!==sort;
-    activeSize=newSize; sort=newSort;
-    if(force || changed) render();
+    const changed=newSize!==activeSize || newSort!==sort || newGroup!==activeGroup;
+    activeSize=newSize; activeGroup=newGroup; sort=newSort;
+    if(force || changed) {fillSizes(); fillGroups(); render();}
     const item=itemFor(query.get('pair'));
     if(item) {
       if(activeUid!==item.uid || !detail.open || force) showProduct(item,activeUid===item.uid?activeView:'studio',false);
@@ -350,7 +374,8 @@
     }
     const wasOpen=detail.open;
     if (activeUid!==item.uid || !variants(item).some(v=>v.available && v.size===activeVariant)) {
-      activeVariant=multiple(item) ? activeSize : item.size;
+      const offered=collections.visibleVariants(item,activeGroup,activeSize);
+      activeVariant=multiple(item) ? (activeSize || (activeGroup && offered.length===1 ? offered[0].size : '')) : item.size;
     }
     activeUid=item.uid;
     activeView=viewsFor(item).includes(view)?view:'studio';
@@ -443,13 +468,13 @@
       if(!Array.isArray(data.items)) throw new Error('Catalogue unavailable');
       if(!hasLoaded || JSON.stringify(data.items)!==JSON.stringify(items)) {
         items=data.items; hasLoaded=true;
-        fillSizes(); syncHero(); syncRoute(true);
+        syncHero(); syncRoute(true);
       }
       byId('error').hidden=true;
     } catch {
       items=[]; hasLoaded=false;
       grid.replaceChildren(); newGrid.replaceChildren(); byId('new-sale-section').hidden=true;
-      sizes.replaceChildren(); syncHero();
+      sizes.replaceChildren(); byId('stock-collections').hidden=true; syncHero();
       byId('result-count').textContent=''; byId('error').hidden=false;
       if(detail.open) dismiss();
     } finally { byId('loading').hidden=true; }
@@ -457,6 +482,16 @@
   sizes.addEventListener('click',e=>{const b=e.target.closest('[data-size]');if(b) changeFilter('size',b.dataset.size);});
   byId('sort').addEventListener('change',e=>changeFilter('sort',e.target.value));
   newSizeSelect.addEventListener('change',()=>changeFilter('size',newSizeSelect.value));
+  function chooseCollection(e) {
+    const link=e.target.closest('a');
+    if(!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button!==0) return;
+    e.preventDefault();
+    history.pushState(history.state,'',link.href);
+    syncRoute(true);
+    document.getElementById('pairs')?.scrollIntoView({behavior:'smooth'});
+  }
+  groupLinks.addEventListener('click',chooseCollection);
+  byId('all-offers').addEventListener('click',chooseCollection);
   root.addEventListener('click',async e=>{
     const b=e.target.closest('button, a[data-open], a[data-basket]');
     if(!b) return;

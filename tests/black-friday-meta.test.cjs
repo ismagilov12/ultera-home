@@ -38,6 +38,14 @@ test('missing seasons and sold inventory do not enter the public feed', () => {
   assert.equal(makeCard({...listing, photo:'https://outside.example/picture.jpg'}), null);
 });
 
+test('summer price and former price propagate to the Meta card and feed', () => {
+  const before = makeCard({...listing, price:1990, oldPrice:0});
+  const after = makeCard({...listing, season:'Літо', price:1590, oldPrice:1990});
+  assert.notEqual(after.image,before.image);
+  assert.match(feedXml([after]), /<g:price>1990.00 UAH<\/g:price>/);
+  assert.match(feedXml([after]), /<g:sale_price>1590.00 UAH<\/g:sale_price>/);
+});
+
 test('season fallbacks require a documented version in the known factory batches', () => {
   const clearance = {...listing, uid:'bf26-n25-shoes', article:'ЮА 10', season:null};
   assert.equal(makeCard({...clearance, color:'Аква · сітка'}).season, 'Весна / літо');

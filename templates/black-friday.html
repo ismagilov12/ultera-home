@@ -14,10 +14,11 @@
   <meta property="og:url" content="https://ultera.in.ua/black-friday">
   <link rel="preload" as="font" href="/assets/black-friday-type/roboto-ua.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/black-friday-page.css?v=nov23-photos">
-  <script src="/assets/black-friday.js?v=nov24-arrivals" defer></script>
+  <script src="/assets/black-friday-collections.js?v=nov29-sizes" defer></script>
+  <script src="/assets/black-friday.js?v=nov29-sizes" defer></script>
 </head>
 <body>
-  <link rel="stylesheet" href="/assets/black-friday.css?v=nov23-filter">
+  <link rel="stylesheet" href="/assets/black-friday.css?v=nov29-sizes">
   <a class="skip bf-surface" href="#pairs">До каталогу</a>
   <header class="topbar bf-surface">
     <div class="frame topbar-in">
@@ -43,7 +44,7 @@
           <p class="eyebrow campaign-kicker"><span class="cutmarks" aria-hidden="true"></span> Розпродаж останніх пар</p>
           <h1 id="sale-title"><span>Чорна</span> <em>п’ятниця</em></h1>
           <p class="campaign-intro">Знижки на Aganta, зимові моделі Thermo та останні пари з колекцій ULTERA.</p>
-          <div class="campaign-actions"><a class="cta lime" href="#pairs">Обрати пару</a><span id="starting-price" hidden></span><a class="new-photo-jump" id="new-pairs-link" hidden href="#new-pairs">Пари за 1 990 ₴ ↓</a></div>
+          <div class="campaign-actions"><a class="cta lime" href="#pairs">Обрати пару</a><span id="starting-price" hidden></span><a class="new-photo-jump" id="new-pairs-link" hidden href="#new-pairs">Залишкові пари за спеціальною ціною</a></div>
         </div>
         <button class="campaign-pair" type="button" id="hero-product" hidden>
           <span class="hotspot" aria-hidden="true">+</span><span><small>На фото</small><strong id="hero-name"></strong></span><span id="hero-spec"></span>
@@ -53,6 +54,12 @@
     <slot name="pairs-anchor"></slot>
     <slot name="last-pairs-anchor"></slot>
     <section class="collection frame" aria-labelledby="collection-title">
+      <div class="stock-collections" id="stock-collections" hidden>
+        <div class="stock-collections-heading"><h2 id="stock-collections-title">Залишки за розмірами</h2><a id="all-offers" href="/black-friday#pairs">Усі пропозиції</a></div>
+        <p>Фото конкретних пар. Оберіть свій розмір — покажемо лише залишки в наявності.</p>
+        <nav id="stock-size-groups" aria-labelledby="stock-collections-title"></nav>
+        <p id="stock-selection-count" role="status"></p>
+      </div>
       <div class="catalog-head">
         <div class="catalog-title"><h2 id="collection-title">У наявності</h2><span id="result-count" aria-live="polite"></span></div>
         <label class="sort"><span>Сортувати</span><select id="sort">
@@ -70,7 +77,7 @@
       <div class="grid" id="products"></div>
     </section>
     <slot name="new-pairs-anchor"></slot>
-    <section id="new-sale-section" class="collection frame new-photos" aria-label="Пари за 1 990 гривень" hidden>
+    <section id="new-sale-section" class="collection frame new-photos" aria-label="Залишкові пари за спеціальною ціною" hidden>
       <div class="catalog-head">
         <label class="photo-filter">Розмір <select id="new-photo-size"><option value="">Усі розміри</option></select></label>
         <span id="new-result-count" aria-live="polite"></span>

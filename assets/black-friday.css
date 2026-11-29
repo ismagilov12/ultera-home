@@ -113,6 +113,29 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
 .new-photo-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: clamp(12px,1.6vw,24px); }
 .new-photo-card { display: flex; flex-direction: column; min-width: 0; background: white; border: 1px solid #d7dcdb; }
 .new-photo-link { display: block; overflow: hidden; background: white; }
+.new-photo-link { position: relative; }
+.photo-size, .photo-price { position: absolute; z-index: 1; background: #fffffff2; color: var(--ink); padding: 7px 9px; font: 650 14px/1.2 var(--mono); pointer-events: none; }
+.photo-size { left: 8px; top: 8px; max-width: calc(100% - 16px); }
+.photo-price { right: 8px; bottom: 8px; font-size: 18px; }
+.stock-collections { margin-bottom: 30px; }
+.stock-collections-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.stock-collections-heading h2 { font-size: clamp(22px,3vw,32px); }
+.stock-collections-heading a { font-size: 14px; text-decoration: underline; white-space: nowrap; }
+.stock-collections > p { margin: 10px 0; color: var(--muted); font-size: 14px; }
+#stock-size-groups { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-top: 18px; }
+#stock-size-groups a { display: flex; flex-direction: column; gap: 7px; padding: 18px; border: 1px solid #a8b1b4; background: white; text-decoration: none; }
+#stock-size-groups strong { font-size: clamp(19px,2.5vw,28px); }
+#stock-size-groups span { font-size: 13px; }
+#stock-size-groups a:hover, #stock-size-groups [aria-current="true"] { border-color: var(--ink); background: #daf78f; }
+@media (max-width: 500px) {
+  #stock-size-groups { gap: 6px; }
+  #stock-size-groups a { padding: 12px 8px; }
+  #stock-size-groups strong { font-size: 18px; }
+  #stock-size-groups span { font-size: 11px; }
+  .stock-collections-heading { flex-wrap: wrap; gap: 7px; }
+  .photo-price { font-size: 16px; padding: 6px; }
+  .photo-size { font-size: 12px; padding: 5px; }
+}
 .new-photo-link img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: contain; }
 .new-photo-info { display: flex; flex: 1; flex-direction: column; border-top: 1px solid #edf0ee; padding: clamp(10px,1.3vw,18px); }
 .new-photo-info h3 { font-size: clamp(16px,1.6vw,23px); line-height: 1.12; }
