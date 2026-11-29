@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {groups, normalize, visibleVariants, pairCount, selection} = require('../assets/black-friday-collections');
+const {groups, normalize, visibleVariants, pairCount, pairLabel, selection} = require('../assets/black-friday-collections');
 const items = [
   {uid:'bf26-a', variants:[{size:'41',available:true,quantity:2},{size:'44',available:true,quantity:1}]},
   {uid:'bf26-b', size:'42',available:true},
@@ -28,4 +28,11 @@ test('links only accept the named collections and tolerate empty stock', () => {
   assert.equal(pairCount([],'41-42'),0);
   assert.deepEqual(selection([]),[]);
   assert.equal(pairCount([{uid:'bf26-zero',size:'42',available:true,quantity:0}]),0);
+});
+test('Ukrainian counts distinguish one, few and many pairs', () => {
+  assert.equal(pairLabel(1),'1 пара');
+  assert.equal(pairLabel(21),'21 пара');
+  assert.equal(pairLabel(34),'34 пари');
+  assert.equal(pairLabel(8),'8 пар');
+  assert.equal(pairLabel(11),'11 пар');
 });

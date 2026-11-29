@@ -256,7 +256,7 @@
     const alt=name+' · '+color;
     const url=new URL(location.href);
     url.searchParams.set('pair',item.uid);
-    url.hash='new-pairs';
+    url.hash=activeGroup?'pairs':'new-pairs';
     return '<article class="new-photo-card" id="pair-'+escape(item.uid)+'"><a class="new-photo-link" data-open="'+escape(item.uid)+'" href="'+escape(url.href)+'" aria-haspopup="dialog" aria-label="Відкрити картку · '+alt+'">'+
       '<img loading="lazy" decoding="async" width="640" height="480" src="'+escape(item.photo)+'" alt="'+alt+'"><span class="photo-size">EU '+escape(offered.map(v=>v.size).join(', '))+'</span><span class="photo-price">'+money(item.price)+'</span></a><div class="new-photo-info">'+
       '<h3><button type="button" class="article-link" data-open="'+escape(item.uid)+'">'+name+'</button></h3><p>'+color+'</p>'+seasonLine(item)+
@@ -268,17 +268,18 @@
       const byPrice=sort==='low'?a.price-b.price:sort==='high'?b.price-a.price:0;
       return byPrice || (notes[a.uid]?.rank??999)-(notes[b.uid]?.rank??999);
     });
-    const previous=selection.filter(item=>!newArrival(item));
-    const arrivals=selection.filter(newArrival);
-    byId('result-count').textContent=String(previous.length);
+    const previous=activeGroup?selection:selection.filter(item=>!newArrival(item));
+    const arrivals=activeGroup?[]:selection.filter(newArrival);
+    byId('result-count').textContent=activeGroup?collections.pairLabel(collections.pairCount(selection)):String(previous.length);
     byId('new-result-count').textContent='Знайдено '+arrivals.length;
     sizes.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===activeSize)));
     byId('sort').value=sort;
     newSizeSelect.value=activeSize;
-    grid.innerHTML=previous.length?previous.map(tile).join(''):'<p class="empty">Наразі пар немає.</p>';
+    grid.innerHTML=previous.length?previous.map((item,index)=>activeGroup && newArrival(item)?arrivalCard(item):tile(item,index)).join(''):'<p class="empty">Наразі пар немає.</p>';
     newGrid.innerHTML=arrivals.length?arrivals.map(arrivalCard).join(''):'<p class="empty">Пар цього розміру зараз немає.</p>';
-    byId('new-sale-section').hidden=!items.some(newArrival);
-    byId('stock-selection-count').textContent=activeGroup?'У добірці: '+collections.pairCount(items,activeGroup,activeSize)+' пар. Лише складські залишки.':'';
+    byId('new-sale-section').hidden=Boolean(activeGroup)||!items.some(newArrival);
+    byId('new-pairs-link').href=activeGroup?'#pairs':'#new-pairs';
+    byId('stock-selection-count').textContent=activeGroup?'У добірці: '+collections.pairLabel(collections.pairCount(items,activeGroup,activeSize))+'. Лише складські залишки.':'';
     groupLinks.querySelectorAll('a').forEach(link=>{
       if(link.dataset.stockGroup===activeGroup) link.setAttribute('aria-current','true');
       else link.removeAttribute('aria-current');
@@ -320,7 +321,7 @@
     byId('stock-collections').hidden=!items.some(collections.stock);
     groupLinks.innerHTML=collections.groups.map(group=>{
       const count=collections.pairCount(items,group.key);
-      return '<a data-stock-group="'+group.key+'" href="'+escape(collectionUrl(group.key).href)+'"><strong>'+group.label+'</strong><span>'+count+' пар у наявності</span></a>';
+      return '<a data-stock-group="'+group.key+'" href="'+escape(collectionUrl(group.key).href)+'"><strong>'+group.label+'</strong><span>'+collections.pairLabel(count)+' у наявності</span></a>';
     }).join('');
     byId('all-offers').href=collectionUrl('').href;
   }

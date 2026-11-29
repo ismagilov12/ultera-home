@@ -11,6 +11,8 @@
   ];
   const stock = item => !item.unlimited && String(item.uid || '').startsWith('bf26-');
   const normalize = key => groups.some(group => group.key === key) ? key : '';
+  const plural = new Intl.PluralRules('uk-UA');
+  const pairLabel = count => count + ' ' + ({one:'пара',few:'пари'}[plural.select(count)] || 'пар');
   function visibleVariants(item, key = '', size = '') {
     const group = groups.find(group => group.key === key);
     if (group && !stock(item)) return [];
@@ -25,5 +27,5 @@
   function selection(items, key = '', size = '') {
     return items.filter(item => visibleVariants(item, key, size).length > 0);
   }
-  return {groups, stock, normalize, visibleVariants, pairCount, selection};
+  return {groups, stock, normalize, visibleVariants, pairCount, pairLabel, selection};
 });
