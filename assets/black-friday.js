@@ -270,7 +270,7 @@
     });
     const previous=activeGroup?selection:selection.filter(item=>!newArrival(item));
     const arrivals=activeGroup?[]:selection.filter(newArrival);
-    byId('result-count').textContent=activeGroup?collections.pairLabel(collections.pairCount(selection)):String(previous.length);
+    byId('result-count').textContent=activeGroup?collections.pairLabel(collections.pairCount(selection,activeGroup,activeSize)):String(previous.length);
     byId('new-result-count').textContent='Знайдено '+arrivals.length;
     sizes.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===activeSize)));
     byId('sort').value=sort;

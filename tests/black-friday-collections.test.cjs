@@ -20,6 +20,9 @@ test('size filtering intersects a collection and hides unavailable or unrelated 
   assert.deepEqual(visibleVariants(items[0],'41-42').map(v=>v.size),['41']);
   assert.deepEqual(selection(items,'41-42','44'),[]);
   assert.deepEqual(selection(items,'37-40','40'),[]);
+  assert.equal(pairCount(selection(items,'44'),'44'),1);
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname,'../assets/black-friday.js'),'utf8');
+  assert.match(source,/pairCount\(selection,activeGroup,activeSize\)/);
 });
 test('links only accept the named collections and tolerate empty stock', () => {
   for(const group of groups) assert.equal(normalize(group.key),group.key);
