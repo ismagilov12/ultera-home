@@ -7,12 +7,13 @@ module.exports = function receivedStockSql(records) {
   return `WITH lot AS (
   SELECT * FROM jsonb_to_recordset('${data}'::jsonb) AS r(
     uid text, title text, article text, color text, photo text, previous_photo text,
-    position integer, stock jsonb, sizes jsonb, season text
+    position integer, stock jsonb, sizes jsonb, season text, price numeric
   )
 ), created AS (
   INSERT INTO public.ulhome_products
     (uid, family, title, color_name, article, category, size_list, price, photo, sort_order, published, feed_enabled)
-  SELECT uid, 'SaleOstatki', title, color, article, concat_ws(';', 'Розпродаж', season), sizes, 1990, photo, position, false, false
+  SELECT uid, 'SaleOstatki', title, color, article, concat_ws(';', 'Розпродаж', season), sizes,
+         coalesce(price, 1990), photo, position, false, false
   FROM lot WHERE previous_photo IS NULL
   ON CONFLICT (uid) DO NOTHING
   RETURNING uid
@@ -29,13 +30,15 @@ module.exports = function receivedStockSql(records) {
         ) AS s
       )
   FROM lot AS l
-  WHERE p.uid = l.uid AND p.family = 'SaleOstatki' AND p.price = 1990 AND p.photo = l.previous_photo
+  WHERE p.uid = l.uid AND p.family = 'SaleOstatki'
+    AND p.price = coalesce(l.price, 1990) AND p.photo = l.previous_photo
   RETURNING p.uid
 ), received AS (
   SELECT uid FROM created UNION ALL SELECT uid FROM refreshed
 ), stock_changes AS (
   INSERT INTO public.ulhome_sale_stock AS current_stock (uid, size, qty, title, price, sale_price)
-  SELECT l.uid, s.key, s.value::integer, l.title || ' · ' || l.color, 1990, 1990
+  SELECT l.uid, s.key, s.value::integer, l.title || ' · ' || l.color,
+         coalesce(l.price, 1990), coalesce(l.price, 1990)
   FROM received JOIN lot AS l USING (uid)
   CROSS JOIN LATERAL jsonb_each_text(l.stock) AS s
   ON CONFLICT (uid, size) DO UPDATE

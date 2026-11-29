@@ -1,0 +1,16 @@
+[
+  {"id":"ua1-khaki-boot","article":"ЮА 1","color":"Черевики хакі · чорна підошва","stock":{"42":1},"title":"Черевики ЮА 1","price":1990},
+  {"id":"ua1-pistachio-cordura-tread","article":"ЮА 1","color":"Фісташкові · Cordura, біла підошва","season":"Осінь","stock":{"43":1},"price":1990},
+  {"id":"spider-black-leather-black-sole","article":"Паук","color":"Чорні · шкіра, чорна підошва","season":"Весна / Осінь","stock":{"42":1,"45":1},"title":"Spider","price":1990},
+  {"id":"spider-black-leather-white-sole","article":"Паук","color":"Чорні · шкіра, біла підошва","season":"Весна / Осінь","stock":{"42":1},"title":"Spider","price":1990},
+  {"id":"ua10-black-cordura-ua11-sole","article":"ЮА 10","color":"Чорні · Cordura, чорна підошва ЮА 11","season":"Осінь","stock":{"40":1},"price":1990},
+  {"id":"ua20-orange-mules","article":"ЮА 20","color":"Помаранчеві мюлі · чорна підошва","season":"Літо","existingUid":"bf26-n25-ua20-orange-mules","previousPhoto":"/photos/black-friday/nov25/ua20-orange-mules.webp","stock":{"42":1,"43":1},"price":1590},
+  {"id":"ua20-burgundy-mules","article":"ЮА 20","color":"Бордові мюлі","season":"Літо","stock":{"42":1},"price":1590},
+  {"id":"ua20-pistachio-mules","article":"ЮА 20","color":"Фісташкові мюлі","season":"Літо","stock":{"44":1},"price":1590},
+  {"id":"ua20-beige-mules","article":"ЮА 20","color":"Бежеві мюлі","season":"Літо","stock":{"41":1,"42":2,"43":1},"price":1590},
+  {"id":"ua20-black-leather-mules","article":"ЮА 20","color":"Чорні мюлі · шкіра","season":"Літо","stock":{"44":1},"price":1590},
+  {"id":"ua20-grey-suede-mules","article":"ЮА 20","color":"Сірі мюлі · замша","season":"Літо","stock":{"39":1,"42":1},"price":1590},
+  {"id":"ua20-black-suede-mules","article":"ЮА 20","color":"Чорні мюлі · замша","season":"Літо","stock":{"39":1,"40":1,"42":1,"43":1},"price":1590},
+  {"id":"ua20-light-blue-suede-mules","article":"ЮА 20","color":"Блакитні мюлі · замша","season":"Літо","stock":{"40":1,"43":1},"price":1590},
+  {"id":"ua20-blue-suede-mules","article":"ЮА 20","color":"Сині мюлі · замша","season":"Літо","stock":{"43":1},"price":1590}
+]

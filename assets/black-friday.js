@@ -120,6 +120,7 @@
   };
   const heroUid = 'bf26-02-ua11-blue-mesh-42';
   const viewNames = {studio:'На білому', macro:'Деталь', actual:'Фото пари', side:'Інший ракурс', worn:'На нозі', rear:'Ракурс збоку'};
+  const viewName = (item, view) => view === 'studio' && item.batch === 'nov26' ? 'Крупний план' : viewNames[view];
   const basketKey = 'ultera_cart';
   let items = [], activeSize = '', activeGroup = '', sort = 'edit', activeUid = null, activeView = 'studio';
   let pendingRefresh, hasLoaded = false, noticeTimer, gesture, activeVariant = '';
@@ -159,7 +160,7 @@
     const [center,aspect] = notes[item.uid]?.studio || [61,2];
     const style = view === 'macro' ? ' style="--fx:-'+x+'%;--fy:-'+y+'%;--zoom:'+scale+'%"'
       : view === 'studio' ? ' style="--center:-'+center+'%;--aspect:'+aspect+'"' : '';
-    const description = decorate ? '' : [viewNames[view], notes[item.uid]?.kind, displayName(item), item.color].filter(Boolean).join(' · ');
+    const description = decorate ? '' : [viewName(item,view), notes[item.uid]?.kind, displayName(item), item.color].filter(Boolean).join(' · ');
     const caption = withCaption && view === 'macro' && notes[item.uid] ? '<span class="macro-caption">'+escape(notes[item.uid].detail)+'</span>' : '';
     const layout = notes[item.uid]?.gallery || (newArrival(item) && view==='studio') ? 'catalog-photo' : view;
     return '<span class="visual '+layout+'"'+style+'><img loading="'+(lazy?'lazy':'eager')+'" decoding="async" width="'+(view==='studio'?1000:960)+'" height="'+(view==='studio'?1250:1280)+'" src="'+escape(source)+'" alt="'+escape(description)+'">'+caption+'</span>';
@@ -385,7 +386,7 @@
     byId('detail-body').innerHTML='<div class="detail-layout"><div class="detail-gallery"><div class="detail-stage" id="stage">'+
       '<div id="stage-picture"></div><button type="button" class="expand" data-zoom>Збільшити фото</button></div>'+
       '<div class="thumb-list" role="group" aria-label="Фотографії пари">'+viewsFor(item).map(v=>'<button type="button" class="thumb" data-select-view="'+v+'">'+
-        visual(item,v,false,true)+'<span>'+viewNames[v]+'</span></button>').join('')+'</div></div>'+
+        visual(item,v,false,true)+'<span>'+viewName(item,v)+'</span></button>').join('')+'</div></div>'+
       '<div class="detail-copy"><h2 class="details-name" id="detail-title">'+escape(displayName(item))+'</h2>'+
       seasonLine(item)+colour(item)+(item.condition?'<p class="detail-flag">'+escape(item.condition)+'</p>':'')+desc+facts(item)+variantControls(item)+
       '<div class="detail-links"><button class="guide-link" data-guide type="button"><span class="ruler" aria-hidden="true"></span>Уточнити розмір</button>'+
@@ -429,7 +430,7 @@
     const item=itemFor(activeUid);
     if(!item) return;
     const pic=byId('zoom-image'), area=byId('zoom-scroll');
-    byId('zoom-title').textContent=displayName(item)+' · '+viewNames[activeView];
+    byId('zoom-title').textContent=displayName(item)+' · '+viewName(item,activeView);
     pic.alt=displayName(item)+' · '+item.color;
     const pos=activeView==='macro'?notes[item.uid].focus:[50,65];
     const position=()=>requestAnimationFrame(()=>{
