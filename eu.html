@@ -2604,7 +2604,7 @@ video[src*="/assets/hunk-thermo-barefoot-women/"] {
           <label class="cd-field"><input type="text" id="wFio" placeholder="Ð¨ÐµÐ²Ñ‡ÐµÐ½ÐºÐ¾ Ð¢Ð°Ñ€Ð°Ñ" autocomplete="name"></label>
 
           <div class="cd-section"><b>2</b><span>ÐÐ¾Ð¼ÐµÑ€ Ñ‚ÐµÐ»ÐµÑ„Ð¾Ð½Ñƒ</span></div>
-          <label class="cd-field"><input type="tel" id="wPhone" placeholder="+380 __ ___ __ __" autocomplete="tel" maxlength="19"></label>
+          <label class="cd-field"><input type="tel" id="wPhone" placeholder="+44 7700 900123" aria-label="Phone number with country code" autocomplete="tel" inputmode="tel"></label>
 
           <div class="cd-section"><b>3</b><span>ÐœÑ–ÑÑ‚Ð¾ Ñ‚Ð° Ð²Ñ–Ð´Ð´Ñ–Ð»ÐµÐ½Ð½Ñ ÐÐ¾Ð²Ð¾Ñ— ÐŸÐ¾ÑˆÑ‚Ð¸</span></div>
           <label class="cd-field"><input type="text" id="wCity" placeholder="ÐœÑ–ÑÑ‚Ð¾ â€” Ð¿Ð¾Ñ‡Ð½Ð¸ Ð²Ð²Ð¾Ð´Ð¸Ñ‚Ð¸â€¦" autocomplete="off"><div class="cd-suggest" id="wCitySug"></div></label>
@@ -4915,7 +4915,6 @@ function startCheckout(){
   document.getElementById('cdWizard').style.display = '';
   const w = CART.wizard || {};
   if(w.fio)   document.getElementById('wFio').value = w.fio;
-  if(w.phone) document.getElementById('wPhone').value = w.phone;
   if(w.city)  document.getElementById('wCity').value = w.city;
   if(w.wh){   document.getElementById('wWh').value = w.wh; document.getElementById('wWh').disabled = false; }
   if(w.pm){   const r = document.querySelector('input[name="pm"][value="'+w.pm+'"]'); if(r) r.checked = true; }
@@ -5196,21 +5195,6 @@ async function wizardSubmit(){
 }
 
 (function(){
-  const phone = document.getElementById('wPhone');
-  const fioEl = document.getElementById('wFio');
-  if(phone){
-    phone.addEventListener('input', e => { e.target.value = phoneMask(e.target.value); });
-    phone.addEventListener('focus', e => { if(!e.target.value) e.target.value = '+380 '; });
-    phone.addEventListener('blur', () => {
-      const fio = (fioEl && fioEl.value.trim()) || '';
-      const ph  = phone.value.trim();
-      if(isFioValid(fio) && isPhoneValid(ph)){
-        CART.wizard = {...CART.wizard, fio, phone: ph}; CART.saveWiz();
-        renderSummary();
-        if(!CART.wizard.leadKeycrmId) sendLead();
-      }
-    });
-  }
   const city = document.getElementById('wCity');
   const citySug = document.getElementById('wCitySug');
   const wh = document.getElementById('wWh');
@@ -7097,13 +7081,19 @@ insertWomanDivider();
     loadPlaces();
   }
 
+  function normalizeEuPhone(value){
+    var number=String(value||'').trim().replace(/[\s().-]/g,'');
+    if(number.indexOf('00')===0) number='+'+number.slice(2);
+    return /^\+[1-9]\d{6,14}$/.test(number) ? number : '';
+  }
+
   async function euSubmit(){
     transformWizard();
     var err=document.getElementById('wErr1');
     function fail(m){ if(err){err.textContent=m;} else alert(m); }
-    var fio=v('wFio'), phone=v('wPhone'), email=v('euEmail'), country=selectedCountry(), city=v('euCity'), zip=v('euZip'), addr=v('euAddr');
+    var fio=v('wFio'), phone=normalizeEuPhone(v('wPhone')), email=v('euEmail'), country=selectedCountry(), city=v('euCity'), zip=v('euZip'), addr=v('euAddr');
     if(fio.length<2){ return fail('Please enter your full name'); }
-    if(phone.replace(/[^0-9]/g,'').length<7){ return fail('Please enter a valid phone number'); }
+    if(!phone){ return fail('Please enter your phone number with its country code, for example +44 7700 900123'); }
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ return fail('Please enter a valid email'); }
     if(!country){ return fail('Please select a country'); }
     if(!city||!addr){ return fail('Please enter city and address'); }
