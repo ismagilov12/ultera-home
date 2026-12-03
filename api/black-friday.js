@@ -1,5 +1,6 @@
 // Public campaign catalogue. Prices come from the same product rows as checkout.
 const {offers, offerVariants} = require('../lib/black-friday-offers.cjs');
+const fulfillment = require('../assets/black-friday-fulfillment.js');
 function clearanceGallery(photo) {
   const match = /^\/photos\/black-friday\/([a-z]{3}\d{2})\/([a-z0-9-]+)\.webp$/.exec(photo || '');
   if (!match) return null;
@@ -50,6 +51,7 @@ module.exports = async function blackFriday(req, res) {
       items.push({
         uid: product.uid, title: product.title, color: product.color_name,
         article: product.article, ...display, variants, unlimited: Boolean(offer),
+        ...(offer ? {fulfillment: fulfillment.get(product.uid)} : {}),
         season: season || null, price: Number(product.price), photo: product.photo,
         oldPrice: Number(product.price_old) > Number(product.price) ? Number(product.price_old) : null,
         condition: product.mark || null,

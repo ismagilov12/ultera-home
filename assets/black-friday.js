@@ -15,6 +15,7 @@
   const newSizeSelect = byId('new-photo-size');
   const sizes = byId('sizes');
   const collections = window.BFClearanceCollections;
+  const fulfillment = window.ULTERA_BF_FULFILLMENT;
   const groupLinks = byId('stock-size-groups');
   const detail = byId('detail');
   const guide = byId('guide');
@@ -247,7 +248,7 @@
     return '<article class="card" id="pair-'+id+'"><div class="card-media">'+
       '<button class="product-photo" type="button" data-open="'+id+'" aria-label="Розглянути '+article+', '+escape(item.color)+', '+size+'">'+visual(item,'studio',index>=6)+'</button>'+
       '<div class="media-badges"><span class="size-tag">'+size+'</span>'+conditionBadge(item)+'</div><span class="photo-price">'+money(item.price)+'</span>'+
-      '</div><div class="card-info"><h3><button type="button" class="article-link" data-open="'+id+'">'+article+'</button></h3>'+seasonLine(item)+colour(item)+
+      '</div><div class="card-info"><h3><button type="button" class="article-link" data-open="'+id+'">'+article+'</button></h3>'+(fulfillment?.cardHtml(item.uid)||'')+seasonLine(item)+colour(item)+
       '<div class="card-action"><span class="price">'+prices(item)+'</span>'+purchaseAction(item)+'</div></div></article>';
   }
   function arrivalCard(item) {
@@ -271,6 +272,7 @@
     });
     const previous=activeGroup?selection:selection.filter(item=>!newArrival(item));
     const arrivals=activeGroup?[]:selection.filter(newArrival);
+    byId('collection-title').textContent=previous.some(item=>fulfillment?.get(item.uid))?'Акційні пропозиції':'У наявності';
     byId('result-count').textContent=activeGroup?collections.pairLabel(collections.pairCount(selection,activeGroup,activeSize)):String(previous.length);
     byId('new-result-count').textContent='Знайдено '+arrivals.length;
     sizes.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===activeSize)));
@@ -388,7 +390,7 @@
       '<div class="thumb-list" role="group" aria-label="Фотографії пари">'+viewsFor(item).map(v=>'<button type="button" class="thumb" data-select-view="'+v+'">'+
         visual(item,v,false,true)+'<span>'+viewName(item,v)+'</span></button>').join('')+'</div></div>'+
       '<div class="detail-copy"><h2 class="details-name" id="detail-title">'+escape(displayName(item))+'</h2>'+
-      seasonLine(item)+colour(item)+(item.condition?'<p class="detail-flag">'+escape(item.condition)+'</p>':'')+desc+facts(item)+variantControls(item)+
+      (fulfillment?.cardHtml(item.uid)||'')+seasonLine(item)+colour(item)+(item.condition?'<p class="detail-flag">'+escape(item.condition)+'</p>':'')+desc+facts(item)+variantControls(item)+
       '<div class="detail-links"><button class="guide-link" data-guide type="button"><span class="ruler" aria-hidden="true"></span>Уточнити розмір</button>'+
       '<button class="share" type="button" data-share>Посилання на пару</button></div><p id="share-result" role="status" hidden></p>'+
       '<div class="detail-buy"><strong class="price">'+prices(item)+'</strong>'+buyButton(item,variants(item).find(v=>v.size===activeVariant))+'</div></div></div>';

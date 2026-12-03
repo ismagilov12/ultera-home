@@ -68,6 +68,39 @@ test('campaign cards use the recorded insole length and season while stock remai
   assert.equal(res.body.items[1].oldPrice,5600);
 });
 
+test('campaign catalogue adds production terms only to the four offers, preserving prices, seasons and sizes', async t => {
+  const {offers} = require('../lib/black-friday-offers.cjs');
+  const fulfillment = require('../assets/black-friday-fulfillment.js');
+  const products = [...offers].flatMap(([uid, offer], i) => [
+    {uid, title:uid, price:i<2?4890:3890, category:i<2?'ULTERA;Зима':'ULTERA;Весна-Осінь'},
+    {uid:offer.source, published:true, size_list:offer.sizes.map(eu=>({eu, qty:9999}))}
+  ]);
+  products.push({uid:'bf26-winter-stock', price:1990, category:'ULTERA;Зима', size_list:[{eu:'42'}]});
+  setup(t, path => {
+    if (path.endsWith('/ulhome_products')) return reply(products);
+    if (path.endsWith('/ulhome_sale_stock')) return reply([{uid:'bf26-winter-stock', size:'42', qty:1}]);
+    assert.fail(path);
+  });
+  const res={setHeader(){},status(code){this.code=code;return this;},json(data){this.body=data;}};
+  await catalogue({method:'GET'},res);
+  assert.equal(res.code,200);
+  assert.equal(res.body.items.length,5);
+  for (const item of res.body.items.slice(0,4)) {
+    assert.deepEqual(item.fulfillment,fulfillment.get(item.uid));
+    assert.deepEqual(item.variants.map(v=>v.size),offers.get(item.uid).sizes);
+    const original=products.find(p=>p.uid===item.uid);
+    assert.equal(item.price,original.price);
+    assert.equal(item.season,original.category.split(';')[1]);
+    assert.equal(item.unlimited,true);
+  }
+  const stock=res.body.items[4];
+  assert.equal('fulfillment' in stock,false);
+  assert.equal(stock.unlimited,false);
+  assert.equal(stock.price,1990);
+  assert.equal(stock.season,'Зима');
+  assert.deepEqual(stock.variants,[{size:'42',cm:null,available:true}]);
+});
+
 test('a new card exposes only its free sizes, with the original image and exact available quantities', async t => {
   const green=arrivals.get('bf26-n23-ua1-brf-pistachio'), red=arrivals.get('bf26-n23-ua10-bordeaux-39');
   const keds = require('../supabase/seed-black-friday-nov24.cjs').records.find(item => item.article === 'Кед 02');
