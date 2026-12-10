@@ -38,9 +38,24 @@ function totalHint(info){
   const n=jsonString(info?.totalCount??info?.TotalCount??info?.total??info?.Total);
   return /^\d{1,8}$/.test(n)?Number(n):null;
 }
+// Nova Poshta can return a throttle as HTTP 200 with an error code.
+const NP_THROTTLE='20000401501';
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function npFetch(fetcher,key,model,method,props,deadline){
-  const page = Number(props.Page)||1;
-  for(let attempt=0;attempt<2;attempt++){
+  const page=Number(props.Page)||1;
+  let throttles=0,transientRetries=0;
+  async function backoff(retryAfter){
+    const delays=[1500,3200,6500];
+    if(throttles>=delays.length)return false;
+    const seconds=retryAfter==null?null:Number(retryAfter);
+    const requested=Number.isFinite(seconds)&&seconds>=0?seconds*1000:null;
+    const wait=Math.max(delays[throttles],requested??0);
+    if(deadline-Date.now()<=wait+2300)return false;
+    throttles++;
+    await sleep(wait);
+    return true;
+  }
+  while(true){
     const ms=Math.min(10500,deadline-Date.now());
     if(ms<1)throw new Unavailable('np_deadline',{page});
     let response;
@@ -48,17 +63,15 @@ async function npFetch(fetcher,key,model,method,props,deadline){
       response=await fetcher(NP,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({apiKey:key,modelName:model,calledMethod:method,methodProperties:props}),signal:AbortSignal.timeout(ms)});
     }catch(err){
-      if(attempt===0&&deadline-Date.now()>3500)continue;
+      if(transientRetries++===0&&deadline-Date.now()>3500)continue;
       throw new Unavailable(err?.name==='TimeoutError'||err?.name==='AbortError'?'np_timeout':'np_network',{page});
     }
     if(!response.ok){
-      if(attempt===0&&(response.status===429||response.status>=500)&&deadline-Date.now()>3500){
-        const seconds=Number(response.headers?.get('Retry-After'));
-        if(Number.isFinite(seconds)&&seconds>=0&&seconds<=2){
-          if(seconds>0)await new Promise(resolve=>setTimeout(resolve,seconds*1000));
-          continue;
-        }
+      if(response.status===429){
+        if(await backoff(response.headers?.get('Retry-After')))continue;
+        throw new Unavailable('np_throttled',{page,status:429});
       }
+      if(response.status>=500&&transientRetries++===0&&deadline-Date.now()>3500)continue;
       throw new Unavailable('np_http',{page,status:response.status});
     }
     let result;
@@ -66,6 +79,10 @@ async function npFetch(fetcher,key,model,method,props,deadline){
     catch{throw new Unavailable('np_json',{page});}
     if(result?.success!==true||!Array.isArray(result.data)){
       const codes=Array.isArray(result?.errorCodes)?result.errorCodes.map(String).filter(x=>/^\d{1,12}$/.test(x)).slice(0,4):[];
+      if(codes.includes(NP_THROTTLE)){
+        if(await backoff(null))continue;
+        throw new Unavailable('np_throttled',{page,codes});
+      }
       throw new Unavailable('np_rejected',{page,codes});
     }
     return result;
@@ -82,6 +99,7 @@ async function calculate(fetcher,key,now,deadline=Date.now()+28000){
   let expected=null,complete=false,missingAmount=0;
   const seen=new Set();
   for(let page=1;page<=40;page++){
+    if(page>1&&deadline-Date.now()>3700)await sleep(1000);
     const {data,info}=await npFetch(fetcher,key,'InternetDocument','getDocumentList',
       {DateTimeFrom:from,DateTimeTo:to,GetFullList:'1',Page:String(page)},deadline);
     const hint=totalHint(info);
