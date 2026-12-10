@@ -1,6 +1,7 @@
 {
   "ignoreCommand": "exit 1",
   "functions": {
+    "api/np-cod-summary.js": { "maxDuration": 45 },
     "api/keycrm-recovery.js": { "maxDuration": 120 },
     "api/black-friday-meta.js": { "includeFiles": "{assets/black-friday-meta/*,logo.png}" },
     "api/meta-spend-sync.js": { "maxDuration": 300 },
