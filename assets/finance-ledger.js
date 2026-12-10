@@ -164,7 +164,7 @@
     const g=e.target.closest('[data-uf-party]');if(g){part=part===g.dataset.ufParty?'':g.dataset.ufParty;render();el('uf-ledger-head').scrollIntoView({block:'nearest'});}
   });
   document.getElementById('logout-btn')?.addEventListener('click',()=>{
-    request++;controller?.abort();rows=null;currentRange=null;busy=false;search='';part='';status='';
+    request++;controller?.abort();rows=null;currentRange=null;busy=false;search='';part='';status='';nav.classList.remove('active');
     el('uf-rows').replaceChildren();el('uf-groups').replaceChildren();el('uf-metrics').replaceChildren();
     el('uf-search').value='';el('uf-status').value='';notice('');render();
   });
