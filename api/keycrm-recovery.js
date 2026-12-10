@@ -2,6 +2,7 @@
 // Explicit, authenticated recovery of saved checkouts. Never calls /api/order,
 // stock, promotion redemption, Meta, payments or messaging APIs.
 const {createHash}=require('node:crypto');
+const checkoutPayment=require('../lib/checkout-payment.cjs');
 const {createReader}=require('./_summary-keycrm');
 const {kyivMidnight}=require('./summary');
 const {offers,isCampaign}=require('../lib/black-friday-offers.cjs');
@@ -35,16 +36,16 @@ function buildPayload(o,aliases,env){
   const total=round(products.reduce((s,i)=>s+i.price*i.quantity,0));
   if(Math.abs(total-Number(o.total))>0.02)throw error(409,'Ціни позицій не збігаються зі збереженою сумою. Автоматичне перенесення зупинено.');
   const marketing={};try{const u=new URL(o.landing_url);for(const k of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'])if(u.searchParams.get(k))marketing[k]=u.searchParams.get(k).slice(0,500);}catch{}
-  const method=Number(o.payment_method==='card'?env.KEYCRM_PM_CARD:env.KEYCRM_PM_NP)||0;
+  const payment=checkoutPayment(o.payment_method,env);
   return {
     source_id:Number(env.KEYCRM_SOURCE_ID)||1,
     external_id:String(o.number),source_uuid:String(o.number),
     ordered_at:crmInputTime(o.created_at),
     buyer:{full_name:o.customer_name,phone:o.customer_phone,...(o.customer_email?{email:o.customer_email}:{})},
     shipping:{delivery_service_id:Number(env.KEYCRM_DS_NP)||1,shipping_address_city:o.delivery_city||'',shipping_receive_point:[o.delivery_city,o.delivery_branch].filter(Boolean).join(', '),recipient_full_name:o.customer_name,recipient_phone:o.customer_phone},
-    manager_comment:`Відновлено після збою зв'язку з CRM. Сайт #${o.number} · ${o.payment_ref||''}. Час оформлення на сайті (UTC): ${new Date(o.created_at).toISOString()}. Повторні спроби: ${aliases.join(', ')}. Модель, розмір, сума та доставка — зі збереженого оформлення. Спосіб оплати: ${o.payment_method==='card'?'картка':'післяплата'}. Стан оплати перевірити окремо; відновлення не підтверджує оплату.${o.notes?'\n'+o.notes:''}`,
+    manager_comment:`Відновлено після збою зв'язку з CRM. Сайт #${o.number} · ${o.payment_ref||''}. Час оформлення на сайті (UTC): ${new Date(o.created_at).toISOString()}. Повторні спроби: ${aliases.join(', ')}. Модель, розмір, сума та доставка — зі збереженого оформлення. Спосіб оплати: ${payment.label}. Стан оплати перевірити окремо; відновлення не підтверджує оплату.${o.notes?'\n'+o.notes:''}`,
     marketing,products,
-    payments:method?[{payment_method_id:method,amount:Number(o.total),status:'not_paid',description:'Відновлення заявки. Перед обробкою перевірити фактичну оплату.'}]:[]
+    payments:payment.crmId?[{payment_method_id:payment.crmId,amount:Number(o.total),status:'not_paid',description:'Відновлення заявки. Перед обробкою перевірити фактичну оплату.'}]:[]
   };
 }
 function groupPending(rows,completed=[]){

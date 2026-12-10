@@ -163,6 +163,7 @@ const STAGE_LABELS = ['', 'Прийнято', 'Підтверджено', 'Ві�
 
 function paymentLabel(method, status) {
   const m = String(method || '').toLowerCase();
+  if (m === 'parts') return 'Оплата частинами';
   if (m === 'card') return 'Оплата карткою онлайн';
   if (m === 'np')   return 'Накладений платіж (передплата внесена)';
   return 'Оплата при отриманні';

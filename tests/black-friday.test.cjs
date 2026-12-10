@@ -33,7 +33,7 @@ function setup(t, upstream, clearancePrice = 1990) {
       });
       return reply({ok:true, breakdown, total:breakdown.reduce((n,line)=>n+line.line_total,0)});
     }
-    return upstream(path,opts);
+    return upstream(path,opts,url);
   });
 }
 async function invoke(handler, input) {
@@ -126,6 +126,67 @@ test('a new card exposes only its free sizes, with the original image and exact 
   assert.equal(newest.batch,'nov24');
   assert.equal(newest.pairPhoto,'/photos/black-friday/nov24/pairs/ked02-black-leather.jpg');
   assert.deepEqual(newest.variants.map(v=>[v.size,v.cm,v.quantity]),[['41',27,2]]);
+});
+
+test('installments use the saved discounted order total and open only bank installment methods', async t => {
+  let saved, crm, promoUses = 0, lookup;
+  setup(t, (path, opts, url) => {
+    if (path.endsWith('/ulhome_redeem_promo')) {
+      promoUses++;
+      return reply([{discount_pct: 12, remaining_uses: 0}]);
+    }
+    if (path.endsWith('/ulhome_orders')) {
+      if (opts.method === 'POST') {
+        saved = JSON.parse(opts.body);
+        return reply([{id: saved.id, number: 42}]);
+      }
+      if (opts.method === 'PATCH') return reply({});
+      lookup = new URL(url).searchParams;
+      const matches = ['payment_ref','customer_phone','payment_method','payment_status']
+        .every(field => lookup.get(field) === 'eq.' + saved[field]);
+      return reply(matches ? [{total: saved.total}] : []);
+    }
+    if (path.endsWith('/ulhome_sale_stock_decrement')) return reply({changed: []});
+    if (path === '/v1/order') { crm = JSON.parse(opts.body); return reply({id: 42}); }
+    assert.fail(path);
+  });
+  const input = {...body, phone: '+380 00 000 00 00', payment: 'parts', promoCode: 'FIXTURE12', items: [pair, regular]};
+  assert.equal((await invoke(order, input)).code, 200);
+  assert.equal(saved.payment_status, 'pending');
+  assert.equal(saved.payment_method, 'parts');
+  assert.match(crm.manager_comment, /Оплата частинами/);
+  assert.equal(saved.total, 2759);
+  const request = {paymentMode: 'parts', orderReference: input.num, clientPhone: input.phone, amount: 200, paymentSystems: 'card'};
+  const result = await invoke(payment, request);
+  assert.equal(result.code, 200);
+  const {formData, formHtml, chargedAmount} = result.body;
+  assert.equal(chargedAmount, saved.total);
+  assert.equal(formData.amount, '2759.00');
+  assert.deepEqual(formData.productPrice, ['2759.00']);
+  assert.equal(formData.defaultPaymentSystem, 'payPartsMono');
+  assert.deepEqual(formData.paymentSystems.split(';'), ['payPartsMono','payPartsAbank','payPartsPrivat','payPartsPumb','payPartsOtp']);
+  assert.ok(formHtml.includes('name="paymentSystems" value="' + formData.paymentSystems + '"'));
+  assert.equal((await invoke(payment, request)).body.chargedAmount, chargedAmount);
+  assert.equal(promoUses, 1);
+  assert.equal((await invoke(payment, {...request, clientPhone: '+380 00 000 00 01'})).code, 409);
+  assert.equal((await invoke(payment, {...request, orderReference: 'ULT-unknown'})).code, 409);
+  saved.payment_status = 'paid';
+  assert.equal((await invoke(payment, request)).code, 409);
+});
+
+test('a card checkout uses the full amount and postal prepayment uses the deposit', async t => {
+  setup(t, path => {
+    if (path.endsWith('/ulhome_products')) return reply([regular]);
+    assert.fail(path);
+  });
+  const request = {items: [regular], orderReference: 'ULT-payment-modes'};
+  const card = await invoke(payment, {...request, paymentMode: 'card', paymentSystems: 'card;googlePay;applePay'});
+  assert.equal(card.body.chargedAmount, 2000);
+  assert.equal(card.body.formData.paymentSystems, 'card;googlePay;applePay');
+  assert.equal(card.body.formData.defaultPaymentSystem, undefined);
+  const postal = await invoke(payment, {...request, paymentMode: 'cod'});
+  assert.equal(postal.body.chargedAmount, 200);
+  assert.equal(postal.body.mode, 'cod-prepayment');
 });
 
 test('two burgundy pairs keep their fixed unit price in the order, CRM and card payment', async t => {

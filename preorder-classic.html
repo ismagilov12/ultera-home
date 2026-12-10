@@ -1398,10 +1398,8 @@ footer{background:var(--ink);color:rgba(255,255,255,.55);padding:30px 0;font-siz
           items: [{ uid: ITEM.uid, qty: 1, promo_pct: 0 }],
           amount: (pm === 'np') ? 500 : finalTotal(),
           products: [{ name: ITEM.title, count: 1, price: PRICE }],
-          paymentMode: (pm === 'np' ? 'cod' : 'card'),
-          /* [v174] «Оплата частинами» → на сторінці WayForPay одразу відкрита вкладка частин,
-             картка лишається запасним варіантом. Поле не входить у підпис. */
-          paymentSystems: (pm === 'parts' ? 'payParts;payPartsMono;card' : undefined),
+          paymentMode: pm === 'np' ? 'cod' : pm,
+          paymentSystems: pm === 'card' ? 'card;googlePay;applePay' : undefined,
           promoCode: WIZ.promo || null,
           clientFirstName: parts[0] || '',
           clientLastName: parts.slice(1).join(' ') || '',

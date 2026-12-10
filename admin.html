@@ -1972,7 +1972,7 @@ async function runKeycrmSync(){
 function orderDetailsHtml(o){
   const items = Array.isArray(o.items) ? o.items : [];
   const addr  = [o.delivery_city, o.delivery_branch].filter(Boolean).join(', ') || '—';
-  const pm    = o.payment_method === 'card' ? 'Картка' : o.payment_method === 'np' ? 'Наложка' : (o.payment_method || '—');
+  const pm    = orderPaymentLabel(o.payment_method);
   const ps    = {pending:'очікує','cod':'наложка','paid':'сплачено','lead':'лід'}[o.payment_status] || (o.payment_status || '—');
   // v123 KeyCRM linkage block
   const kcId    = (o.keycrm_id != null) ? String(o.keycrm_id) : '';
@@ -2886,13 +2886,15 @@ function renderStatusChart(){
   });
 }
 
+function orderPaymentLabel(method){
+  return ({card:'Картка',np:'Наложка',parts:'Оплата частинами'})[method] || method || '—';
+}
+
 function renderPaymentChart(){
   _destroyChart('payment');
   const cnt = {};
   ANA.data.ordersReal.forEach(o=>{
-    let k = o.payment_method || '—';
-    if(k==='card') k = 'Картка';
-    else if(k==='np') k = 'Наложка';
+    const k = orderPaymentLabel(o.payment_method);
     cnt[k]=(cnt[k]||0)+1;
   });
   const labels = Object.keys(cnt);
@@ -3397,7 +3399,7 @@ function bindPvChips(){
 <script src="/assets/summary-core.js?v=20261117-site-models-v1"></script>
 <script src="/assets/summary-ui.js?v=20261210-np-v2"></script>
 <script src="/assets/finance-ledger.js?v=20261210-v2"></script>
-<script src="/assets/customer-journey-admin.js?v=20261021-1"></script>
+<script src="/assets/customer-journey-admin.js?v=20261210"></script>
 </body>
 </html>
 

@@ -1251,8 +1251,9 @@ body { position: relative; }
           </label>
           <div class="cd-promo-status" id="wPromoStatus"></div>
           <div class="cd-section"><b>4</b><span>Спосіб оплати</span></div>
-          <label class="cd-radio"><input type="radio" name="pm" value="card" checked><div><b>Оплата карткою</b><span>WayForPay · оплата частинами моно/а-банк</span></div></label>
+          <label class="cd-radio"><input type="radio" name="pm" value="card" checked><div><b>Оплата карткою</b><span>Уся сума одним платежем</span></div></label>
           <label class="cd-radio"><input type="radio" name="pm" value="np"><div><b>Оплата на пошті (наложений платіж)</b><span>Передоплата 200 ₴ карткою, решта при отриманні</span></div></label>
+          <label class="cd-radio"><input type="radio" name="pm" value="parts"><div><b>Оплата частинами</b><span>monobank, А-Банк та інші доступні банки</span></div></label>
           <div class="cd-err" id="wErr1"></div>
           <button class="cd-next" id="wSubmit" onclick="wizardSubmit()">Оформити замовлення <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
           <div class="cd-section"><b>5</b><span>Деталі замовлення</span></div>
@@ -2078,7 +2079,7 @@ function renderSummary(){
   });
   if(pct>0) html += '<div class="row"><span>Промокод (−'+pct+'%)</span><span>−'+priceFmt(discount)+'</span></div>';
   html += '<div class="row"><span>Доставка</span><span>'+(pm==='np'?'Передоплата 200 ₴':'Безкоштовно')+'</span></div>';
-  html += '<div class="total"><span>До сплати</span><span>'+priceFmt(pm==='np' ? 200 : total)+'</span></div>';
+  html += '<div class="total"><span>'+(pm==='parts'?'Сума замовлення':'До сплати')+'</span><span>'+priceFmt(pm==='np' ? 200 : total)+'</span></div>';
   if(pm==='np') html += '<div class="row" style="margin-top:8px;font-size:11px;color:var(--ink-60)"><span>Решта при отриманні: '+priceFmt(total - 200)+'</span></div>';
   sum.innerHTML = html;
 }
@@ -2153,7 +2154,8 @@ async function wizardSubmit(){
     try{
       const wfpResp = await fetch('/api/wayforpay', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
         orderReference: orderNum, items: wfpItems, amount: wfpAmount, products,
-        paymentMode: (pm==='np' ? 'cod':'card'),
+        paymentMode: pm === 'np' ? 'cod' : pm,
+        paymentSystems: pm === 'card' ? 'card;googlePay;applePay' : undefined,
         promoCode: CART.wizard.promo||null,
         clientFirstName: fioParts[0]||'',
         clientLastName: fioParts.slice(1).join(' ')||'',

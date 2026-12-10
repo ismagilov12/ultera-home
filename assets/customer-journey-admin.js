@@ -24,7 +24,7 @@
         if(data.season_id)bits.push(data.season_id==='winter'?'Термо':data.season_id);
         if(data.field)bits.push(fields[data.field]||data.field);
         if(data.reason)bits.push(reasons[data.reason]||data.reason);
-        if(data.payment_method)bits.push(data.payment_method==='np'?'Передплата / післяплата':'Картка');
+        if(data.payment_method)bits.push(({parts:'Оплата частинами',np:'Передплата / післяплата',cod:'Передплата / післяплата',card:'Картка'})[data.payment_method]||data.payment_method);
         if(data.active_ms)bits.push(Math.round(data.active_ms/1000)+' с активності');
         if(data.scroll_pct)bits.push(data.scroll_pct+'%');
         if(data.total!=null)bits.push(Number(data.total).toLocaleString('uk-UA')+' ₴');return bits.join(' · ');

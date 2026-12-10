@@ -23,7 +23,7 @@ function data(value){
   if(FIELDS.has(value.field))out.field=value.field;
   if(['form','done'].includes(value.step))out.step=value.step;
   if(['required','invalid','not_selected','network_or_provider','request_failed','server_rejected','no_payment_form'].includes(value.reason))out.reason=value.reason;
-  if(['np','card','cod'].includes(value.payment_method))out.payment_method=value.payment_method;
+  if(['np','card','cod','parts'].includes(value.payment_method))out.payment_method=value.payment_method;
   if(['mobile','tablet','desktop'].includes(value.device))out.device=value.device;
   try{const ref=new URL(value.referrer_origin);if(['http:','https:'].includes(ref.protocol))out.referrer_origin=ref.origin;}catch{}
   for(const key of ['total','count','active_ms','scroll_pct','http_status']){

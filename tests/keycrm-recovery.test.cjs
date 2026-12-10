@@ -31,6 +31,15 @@ async function invoke(m,request={}){
   return {code,body,headers};
 }
 const restoreBody=()=>({action:'restore',number:10,snapshot:groupPending([row])[0].snapshot});
+test('recovered installments retain the selected method without marking the order paid', () => {
+  const order = {...row, payment_method: 'parts'};
+  for (const [settings, expected] of [[env, 2], [{...env, KEYCRM_PM_INSTALLMENTS: '9'}, 9]]) {
+    const result = buildPayload(order, [10], settings);
+    assert.equal(result.payments[0].payment_method_id, expected);
+    assert.equal(result.payments[0].status, 'not_paid');
+    assert.match(result.manager_comment, /Оплата частинами/);
+  }
+});
 test('uses original prices, promo, date, source number, model and destination',()=>{
   const p=buildPayload(row,[9,10],env);assert.equal(p.products[0].price,5320);assert.equal(p.products[0].name,'Original website model / р.42 / Зима');assert.equal(p.source_uuid,'10');assert.equal(p.ordered_at,'2026-11-27 20:00:00');assert.ok(p.manager_comment.includes('2026-11-27T18:00:00.000Z'));assert.equal(p.marketing.utm_campaign,'fixture');assert.equal(p.payments[0].status,'not_paid');assert.equal(p.shipping.shipping_receive_point,'Fixture city, Fixture warehouse');
 });

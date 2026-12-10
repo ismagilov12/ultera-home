@@ -144,6 +144,25 @@ async function deriveItemsFromLegacyProducts(products) {
   } catch (e) { return null; }
 }
 
+// The order already includes the final price, redeemed promo codes and reserved stock.
+async function savedInstallmentTotal(orderReference, phone) {
+  const base = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) throw new Error('Order store unavailable');
+  const query = new URLSearchParams({
+    select: 'total', payment_ref: 'eq.' + orderReference, customer_phone: 'eq.' + phone,
+    payment_method: 'eq.parts', payment_status: 'eq.pending', limit: '2'
+  });
+  const response = await fetch(base + '/rest/v1/ulhome_orders?' + query, {
+    headers: {apikey: key, Authorization: 'Bearer ' + key},
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error('Order lookup failed');
+  const rows = await response.json();
+  const total = rows.length === 1 ? Number(rows[0].total) : 0;
+  return Number.isFinite(total) && total > 0 ? total : null;
+}
+
 module.exports = async function handler(req, res) {
   setCors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -167,11 +186,28 @@ module.exports = async function handler(req, res) {
   }
   body = body || {};
 
-  const { orderReference, items, products, clientFirstName, clientLastName, clientEmail, clientPhone } = body;
+  const { orderReference, items, products, clientPhone } = body;
+  const merchant = { merchantAccount, secretKey, merchantDomainName };
   const paymentMode = String(body.paymentMode || '').toLowerCase();
   const isCOD = paymentMode === 'cod';
 
   if (!orderReference || typeof orderReference !== 'string') return res.status(400).json({ error: 'orderReference is required' });
+
+  if (paymentMode === 'parts') {
+    if (typeof clientPhone !== 'string' || !clientPhone.trim()) return res.status(400).json({error: 'Order phone required'});
+    let total;
+    try {
+      total = await savedInstallmentTotal(orderReference, clientPhone);
+    } catch {
+      return res.status(503).json({error: 'Не вдалося перевірити суму замовлення.'});
+    }
+    if (!total) return res.status(409).json({error: 'Замовлення для оплати частинами не знайдено.'});
+    const amountStr = total.toFixed(2);
+    return sendPaymentForm(res, body, merchant, {
+      mode: 'parts', authoritativeAmount: total, amountStr, breakdown: [],
+      productName: ['Замовлення ULTERA ' + orderReference], productCount: ['1'], productPrice: [amountStr]
+    });
+  }
 
   let resolvedItems = null;
   if (Array.isArray(items) && items.length > 0) {
@@ -249,6 +285,16 @@ module.exports = async function handler(req, res) {
     amountStr = discountedTotal.toFixed(2);
   }
 
+  return sendPaymentForm(res, body, merchant, {
+    mode: isCOD ? 'cod-prepayment' : 'full', authoritativeAmount, amountStr,
+    productName, productCount, productPrice, breakdown: priceResult.breakdown
+  });
+};
+
+function sendPaymentForm(res, body, merchant, charge) {
+  const {merchantAccount, secretKey, merchantDomainName} = merchant;
+  const {orderReference, clientFirstName, clientLastName, clientEmail, clientPhone} = body;
+  const {mode, authoritativeAmount, amountStr, productName, productCount, productPrice, breakdown} = charge;
   const orderDate = Math.floor(Date.now() / 1000);
   const currency = 'UAH';
 
@@ -276,7 +322,10 @@ module.exports = async function handler(req, res) {
   const ALLOWED_PS = ['card', 'privat24', 'payParts', 'payPartsMono', 'payPartsKredit',
                       'googlePay', 'applePay', 'qrCode', 'masterPass', 'visaCheckout', 'credit', 'lpTerminal'];
   const psRaw = String(body.paymentSystems || '').trim();
-  if (psRaw) {
+  if (mode === 'parts') {
+    formData.paymentSystems = 'payPartsMono;payPartsAbank;payPartsPrivat;payPartsPumb;payPartsOtp';
+    formData.defaultPaymentSystem = 'payPartsMono';
+  } else if (psRaw) {
     const ps = psRaw.split(';').map(s => s.trim()).filter(s => ALLOWED_PS.indexOf(s) !== -1);
     if (ps.length) formData.paymentSystems = ps.join(';');
   }
@@ -288,10 +337,10 @@ module.exports = async function handler(req, res) {
     formData, formHtml,
     authoritativeAmount,
     chargedAmount: Number(amountStr),
-    mode: isCOD ? 'cod-prepayment' : 'full',
-    breakdown: priceResult.breakdown
+    mode,
+    breakdown
   });
-};
+}
 
 function buildAutoSubmitForm(data) {
   const inputs = [];

@@ -2424,7 +2424,7 @@ video[src*="/assets/hunk-thermo-barefoot-women/"] {
       <div class="coll-meta">
         <div class="tag em">SALE −30%</div>
         <div class="tag">ЗАЛИШКОВІ РОЗМІРИ</div>
-        <div class="desc"><strong>Останні пари зі складу за −30%.</strong> Ціна діє на залишкові розміри. Оплата карткою онлайн або наложка (передплата 200₴) — як на основному сайті.</div>
+        <div class="desc"><strong>Останні пари зі складу за −30%.</strong> Ціна діє на залишкові розміри. Оплата карткою, частинами або при отриманні з передплатою 200 ₴.</div>
       </div>
     </div>
     <div id="slGrid" class="grid reveal-stagger"></div>
@@ -2727,8 +2727,9 @@ video[src*="/assets/hunk-thermo-barefoot-women/"] {
           <div class="cd-promo-status" id="wPromoStatus"></div>
 
           <div class="cd-section"><b>4</b><span>Спосіб оплати</span></div>
-          <label class="cd-radio"><input type="radio" name="pm" value="card" checked><div><b>Оплата карткою</b><span>Доступна оплата частинами моно/а-банк</span></div></label>
+          <label class="cd-radio"><input type="radio" name="pm" value="card" checked><div><b>Оплата карткою</b><span>Уся сума одним платежем</span></div></label>
           <label class="cd-radio"><input type="radio" name="pm" value="np"><div><b>Оплата на пошті (наложений платіж)</b><span>Мінімальна передоплата 200 ₴</span></div></label>
+          <label class="cd-radio"><input type="radio" name="pm" value="parts"><div><b>Оплата частинами</b><span>monobank, А-Банк та інші доступні банки</span></div></label>
 
           <div class="cd-err" id="wErr1"></div>
           <button class="cd-next submit big" onclick="wizardSubmit()">Оформити замовлення<svg class="cd-arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -5719,7 +5720,7 @@ async function wizardSubmit(){
     });
     // NOTE: promoSecond items already carry discounted price in it.price — WayForPay gets final amounts directly
     var total = Math.round(CART.total());
-    var wfpAmount = (pm === 'np') ? 500 : promoFinalTotal();
+    var wfpAmount = (pm === 'np') ? 200 : promoFinalTotal();
     try {
       var wfpResp = await fetch('/api/wayforpay', {
         method: 'POST',
@@ -5729,7 +5730,8 @@ async function wizardSubmit(){
           items: wfpItems,
           amount: wfpAmount,
           products: products,
-          paymentMode: (pm === 'np' ? 'cod' : 'card'),
+          paymentMode: pm === 'np' ? 'cod' : pm,
+          paymentSystems: pm === 'card' ? 'card;googlePay;applePay' : undefined,
           promoCode: (CART.wizard && CART.wizard.promo) || null,
           clientFirstName: clientFirstName,
           clientLastName: clientLastName,

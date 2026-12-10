@@ -104,6 +104,7 @@ function seasonFlag(it) {
 // Preserve legacy SKU behaviour for every existing product.
 const {offers, isCampaign:isBlackFridayUid, validateOfferSizes} = require('../lib/black-friday-offers.cjs');
 const {createHash} = require('node:crypto');
+const checkoutPayment = require('../lib/checkout-payment.cjs');
 
 function campaignOrderId(ref) {
   if (!/^ULT-BF-[a-f0-9]{16}$/.test(ref || '')) return null;
@@ -427,6 +428,7 @@ module.exports = async function handler(req, res) {
 
   const stage = String(body.stage || 'final').toLowerCase();
   const isLead = stage === 'lead';
+  const payment = checkoutPayment(body.payment);
   const hasCampaignPair = body.items.some(it => isBlackFridayUid(it?.uid));
 
   if (!isLead) {
@@ -450,7 +452,7 @@ module.exports = async function handler(req, res) {
     if (hasCampaignPair && !isLead) {
       return res.status(503).json({ok: false, error: 'Зараз не вдалося перевірити ціну пари. Спробуйте ще раз.'});
     }
-    if (!isLead && body.payment === 'card') {
+    if (!isLead && payment.online) {
       return res.status(400).json({ ok: false, error: 'Price verification failed', detail: priced });
     }
     authoritativeTotal = (body.items || []).reduce(
@@ -510,7 +512,7 @@ module.exports = async function handler(req, res) {
     delivery_city: body.city || '',
     delivery_branch: body.wh || '',
     payment_method: body.payment || (isLead ? null : 'np'),
-    payment_status: isLead ? 'lead' : (body.payment === 'card' ? 'pending' : 'cod'),
+    payment_status: isLead ? 'lead' : (payment.online ? 'pending' : 'cod'),
     payment_ref: publicRef,
     items: body.items,
     total: authoritativeTotal,
@@ -558,7 +560,7 @@ module.exports = async function handler(req, res) {
   // [v13] CAPI Purchase for COD (наложка) final orders — card orders fire Purchase
   //       from wayforpay-callback on Approved, so skip them here to avoid double
   //       counting a pay that may not complete. event_id dedups with client Pixel.
-  if (body.payment !== 'card') {
+  if (!payment.online) {
     try { await fireCapiPurchaseCod(req, body, ip, authoritativeTotal, publicRef || externalId); } catch (_) {}
   }
 
@@ -577,15 +579,11 @@ module.exports = async function handler(req, res) {
     });
   } catch(_){}
 
-  const pmCard = parseInt(process.env.KEYCRM_PM_CARD || '0', 10);
-  const pmNp   = parseInt(process.env.KEYCRM_PM_NP   || '0', 10);
-  const paymentMethodId = body.payment === 'card' ? pmCard : pmNp;
-
   const crmPayload = {
     source_id: parseInt(process.env.KEYCRM_SOURCE_ID || '1', 10),
     external_id: externalId,
     source_uuid: externalId,
-    manager_comment: `ultera-home · ${body.num || (orderRow && orderRow.number) || ''}${body.payment === 'np' ? ' · наложка (мін 500₴)' : ' · картка'}${promoPct > 0 ? ` · промо ${promoCodeRaw} −${promoPct}% (без promo-ліній)` : ''}`,
+    manager_comment: `ultera-home · ${body.num || (orderRow && orderRow.number) || ''} · ${payment.label}${body.payment === 'np' ? ' (передплата ' + (process.env.COD_PREPAYMENT_AMOUNT || 200) + ' ₴)' : ''}${promoPct > 0 ? ` · промо ${promoCodeRaw} −${promoPct}% (без promo-ліній)` : ''}`,
     buyer: { full_name: body.fio, phone: body.phone },
     shipping: {
       delivery_service_id: parseInt(process.env.KEYCRM_DS_NP || '1', 10),
@@ -595,11 +593,11 @@ module.exports = async function handler(req, res) {
       recipient_full_name: body.fio,
       recipient_phone: body.phone
     },
-    payments: paymentMethodId ? [{
-      payment_method_id: paymentMethodId,
+    payments: payment.crmId ? [{
+      payment_method_id: payment.crmId,
       amount: authoritativeTotal,
       status: 'not_paid',
-      description: body.payment === 'card' ? 'Оплата карткою' : 'Наложений платіж'
+      description: payment.label
     }] : [],
     products: (body.items || []).map((it, index) => {
       const line = priced && priced.ok && priced.breakdown

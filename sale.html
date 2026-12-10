@@ -280,6 +280,7 @@ function renderCart(){
     <div class="pm">
       <label><input type="radio" name="pm" value="card" checked><span>Картка онлайн</span></label>
       <label><input type="radio" name="pm" value="np"><span>Наложка (передпл. 200₴)</span></label>
+      <label><input type="radio" name="pm" value="parts"><span>Оплата частинами</span></label>
     </div>
     <button class="go" id="go" onclick="checkout()">Оформити та оплатити</button>`;
   bindNP();
@@ -331,14 +332,15 @@ async function checkout(){
     })});
     const ores=await or.json().catch(()=>({}));
     if(!or.ok||ores.ok===false)throw new Error(ores.error||ores.message||('HTTP '+or.status));
-    try{if(typeof ttq!=='undefined'&&ttq&&typeof ttq.track==='function'){ttq.track('CompletePayment',{contents:CART.map(function(c){return {content_id:String(c.uid),content_type:'product',content_name:c.title||''};}),content_type:'product',value:total(),currency:'UAH'},{event_id:num});}}catch(_t){}
+    try{if(pm!=='parts'&&typeof ttq!=='undefined'&&ttq&&typeof ttq.track==='function'){ttq.track('CompletePayment',{contents:CART.map(function(c){return {content_id:String(c.uid),content_type:'product',content_name:c.title||''};}),content_type:'product',value:total(),currency:'UAH'},{event_id:num});}}catch(_t){}
     const fioP=fio.split(/\s+/);
     const wfp=await fetch('/api/wayforpay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
       orderReference:num,
       items:CART.map(c=>({uid:String(c.uid),qty:Number(c.qty),promo_pct:SALE_PCT})),
       amount:total(),
       products:CART.map(c=>({name:c.title,count:c.qty,price:c.price})),
-      paymentMode:(pm==='np'?'cod':'card'),
+      paymentMode:pm==='np'?'cod':pm,
+      paymentSystems:pm==='card'?'card;googlePay;applePay':undefined,
       clientFirstName:fioP[0]||'',clientLastName:fioP.slice(1).join(' ')||'',clientEmail:'',clientPhone:phone
     })});
     const w=await wfp.json().catch(()=>({}));
