@@ -1,0 +1,75 @@
+/* Private operating ledger; everything scoped to this admin page. */
+#ultera-finance{--uf-ink:#203026;--uf-sub:#5d6a5f;--uf-line:#dce6dc;--uf-bg:#f0f5ef;--uf-deep:#173228;--uf-green:#dceede;color:var(--uf-ink);min-width:0}
+#ultera-finance [hidden]{display:none!important}
+#ultera-finance .uf-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:3px 0 24px}
+#ultera-finance .uf-head h1{font-size:clamp(31px,4vw,47px);line-height:1.13;letter-spacing:-.05em;margin:8px 0 6px;color:#16271c}
+#ultera-finance .uf-head p,#ultera-finance .uf-section-head>span,#ultera-finance .uf-period,#ultera-finance .uf-footnote{color:var(--uf-sub);font-size:13px}
+#ultera-finance .uf-eyebrow{font:650 10px/1.35 var(--font-mono),monospace;letter-spacing:.18em;color:#496b52;display:flex;align-items:center;gap:7px}
+#ultera-finance .uf-eyebrow span{inline-size:7px;block-size:7px;background:#78aa71;border-radius:50%}
+#ultera-finance .uf-owner{white-space:nowrap;background:#e8efe7;border:1px solid #d8e4d7;border-radius:100px;padding:7px 12px;color:#3d5a48;font-size:11px;font-weight:650;margin-top:4px}
+#ultera-finance .uf-owner b{color:#88a78d;padding:0 2px}
+#ultera-finance .uf-toolbar,#ultera-finance .uf-filters,#ultera-finance .uf-period{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#ultera-finance .uf-toolbar{margin-bottom:16px;padding:10px;background:#edf2ea;border:1px solid #dce6d7;border-radius:14px}
+#ultera-finance .uf-presets{display:flex;gap:3px;align-items:center;background:#dfe9dc;border-radius:9px;padding:3px;flex-wrap:wrap}
+#ultera-finance button,#ultera-finance input,#ultera-finance select{min-height:40px}
+#ultera-finance button{border:1px solid transparent;border-radius:9px;font-weight:650;padding:7px 10px}
+#ultera-finance .uf-presets button{min-height:33px;font-size:12px;padding:5px 8px}
+#ultera-finance .uf-presets button[aria-pressed=true],#ultera-finance .uf-tabs button[aria-pressed=true]{background:#fff;border-color:#d5e3d3;color:#1d4d31;box-shadow:0 2px 6px #2c49360a}
+#ultera-finance .uf-primary{background:var(--uf-deep);color:#fff;padding-inline:13px}
+#ultera-finance .uf-refresh{color:#3b6245;margin-left:auto}
+#ultera-finance button:disabled{opacity:.55;cursor:wait}
+#ultera-finance button:focus-visible,#ultera-finance input:focus-visible,#ultera-finance select:focus-visible,#ultera-finance a:focus-visible{outline:2px solid #397b53;outline-offset:2px}
+#ultera-finance label{display:inline-flex;align-items:center;gap:5px;color:var(--uf-sub);font-size:12px;font-weight:600}
+#ultera-finance input,#ultera-finance select{background:#fff;border:1px solid #d7e3d5;border-radius:8px;padding:5px 7px;color:var(--uf-ink);max-width:100%}
+#ultera-finance input[type=date]{padding-inline:5px;font-variant-numeric:tabular-nums}
+#ultera-finance .uf-message{background:#eef2eb;border:1px solid #e0e7dc;border-radius:10px;padding:13px 15px;margin:0 0 14px;font-size:13px}
+#ultera-finance .uf-message[data-kind=error]{background:#fff2e8;border-color:#f5dfc7;color:#6c4331}
+#ultera-finance .uf-period{justify-content:space-between;margin:0 1px 8px}
+#ultera-finance .uf-period select{min-height:30px}
+#ultera-finance .uf-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+#ultera-finance .uf-card{padding:14px 12px;background:#fff;border:1px solid var(--uf-line);border-radius:13px;min-width:0}
+#ultera-finance .uf-card.uf-green{background:radial-gradient(ellipse at top right,#eef6d9,#d9eddc 74%);border-color:#d0e3d2}
+#ultera-finance .uf-card h2{font-size:11px;color:#506454;font-weight:650;min-height:2.45em}
+#ultera-finance .uf-card strong{display:block;line-height:1.2;letter-spacing:-.04em;font-size:clamp(15px,2vw,23px);margin:5px 0 4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#ultera-finance .uf-card p{font-size:11px;color:#58645a;line-height:1.3}
+#ultera-finance .uf-tabs{display:flex;flex-wrap:wrap;gap:4px;width:fit-content;background:#e5ece2;border:1px solid #d9e4d7;border-radius:11px;padding:4px;margin-bottom:12px}
+#ultera-finance .uf-tabs button{font-size:13px;min-height:34px}
+#ultera-finance .uf-panel{background:#fff;border:1px solid var(--uf-line);border-radius:15px;margin:0 0 12px;padding:16px}
+#ultera-finance .uf-section-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 15px;margin-bottom:12px}
+#ultera-finance .uf-section-head h2{font-size:18px;letter-spacing:-.02em;margin-top:3px}
+#ultera-finance .uf-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
+#ultera-finance .uf-group{background:#f5f8f3;border:1px solid #edf1ea;text-align:left;min-width:0;display:grid;gap:3px;padding:11px}
+#ultera-finance .uf-group:hover,#ultera-finance .uf-group[aria-pressed=true]{background:#eaf3e6;border-color:#bed4be}
+#ultera-finance .uf-group b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ultera-finance .uf-group strong{font-size:16px;font-variant-numeric:tabular-nums}
+#ultera-finance .uf-group span{font-size:11px;color:var(--uf-sub)}
+#ultera-finance .uf-filters{margin-bottom:10px;align-items:flex-end}
+#ultera-finance .uf-filters label{align-items:flex-start;flex-direction:column}
+#ultera-finance #uf-part{background:#e9f3e7;color:#335442;text-overflow:ellipsis;overflow:hidden;max-width:100%;white-space:nowrap}
+#ultera-finance .uf-table-wrap{max-width:100%;overflow:auto}
+#ultera-finance table{border-collapse:collapse;text-align:left;width:100%;min-width:610px;font-size:12px}
+#ultera-finance thead th{color:#5d6a63;background:#f2f5f1;font-size:11px;white-space:nowrap}
+#ultera-finance th,#ultera-finance td{padding:10px 8px;vertical-align:middle;border-bottom:1px solid #ecf0ec}
+#ultera-finance .uf-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ultera-finance .uf-status{display:inline-block;white-space:nowrap;border-radius:100px;font-size:10px;font-weight:650;padding:4px 6px;background:#eef0ec}
+#ultera-finance .uf-status.paid{background:#e2f3e3;color:#286140}
+#ultera-finance .uf-status.partial{background:#fff2d9;color:#735223}
+#ultera-finance .uf-status.unverified{background:#faece8;color:#7a4d41}
+#ultera-finance .uf-detail{display:block;color:#5b695e;font-size:11px;line-height:1.3;margin-top:3px}
+#ultera-finance .uf-evidence{color:#716152}
+#ultera-finance .uf-link{display:inline-block;color:#38634e;text-decoration:underline;font-size:11px;margin-top:4px}
+#ultera-finance .uf-empty{background:#f5f8f3;border-radius:9px;padding:17px 12px;text-align:center;font-size:13px;color:#546358;margin-top:8px}
+#ultera-finance .uf-footnote{margin-top:13px;line-height:1.45;font-size:11px}
+@media(max-width:1120px){
+  #ultera-finance .uf-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  #ultera-finance .uf-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #ultera-finance .uf-head{flex-wrap:wrap;margin-bottom:16px}
+  #ultera-finance .uf-card.uf-green{grid-column:span 2}
+  #ultera-finance .uf-card h2{min-height:0}
+  #ultera-finance .uf-panel{padding:12px}
+  #ultera-finance .uf-groups{grid-template-columns:repeat(auto-fill,minmax(137px,1fr))}
+  #ultera-finance .uf-toolbar label{flex:1 1 135px}
+  #ultera-finance .uf-toolbar label input{width:100%}
+}
