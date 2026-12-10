@@ -68,3 +68,30 @@
 @media(max-width:760px){#ultera-summary .s-model-picker{max-width:none;flex-basis:100%;min-width:0}#ultera-summary .s-model-controls>button{flex:1}#ultera-summary .s-model-readings{grid-template-columns:repeat(2,minmax(0,1fr))}#ultera-summary .s-model-reading{padding:11px}#ultera-summary .s-model-reading strong{font-size:21px}#ultera-summary .s-model-chip{flex:1;min-width:140px}}
 
 
+
+/* Summary header: Nova Poshta COD, independent of the selected analytics dates. */
+#ultera-summary .s-head-meta{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;flex-wrap:wrap}
+#ultera-summary button.s-np-line{min-height:36px;padding:6px 10px;display:inline-flex;align-items:center;gap:8px;max-width:100%;border-radius:999px;font-size:11px;line-height:1.35;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums}
+#ultera-summary .s-np-line>span{border-left:1px solid #dce3d7;padding-left:8px;color:#4d584e}
+#ultera-summary .s-np-line strong{color:#18241d;font-weight:750}
+#ultera-summary .s-np-line small{color:#855512;font-size:10px}
+#ultera-summary .s-np-dot{background:#df272d;width:6px;height:6px;border-radius:50%;flex:none}
+#ultera-summary .s-np-line[data-state="loading"] .s-np-dot{background:#c79427}
+#ultera-summary .s-np-line:focus-visible{outline:2px solid #4d731b;outline-offset:2px}
+#ultera-summary #s-np-dialog{color:var(--s-ink);border:1px solid #d8e2d4;border-radius:14px;padding:20px;width:min(450px,calc(100% - 30px));background:#fff}
+#ultera-summary #s-np-dialog::backdrop{background:rgba(20,28,21,.3)}
+#ultera-summary .s-np-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#ultera-summary .s-np-dialog-head h2{margin:0;font-size:19px}
+#ultera-summary #s-np-close{min-width:44px;padding:5px 10px;font-size:21px}
+#ultera-summary #s-np-message:not(:empty){margin:12px 0;line-height:1.45}
+#ultera-summary #s-np-connect{margin-top:14px}
+#ultera-summary #s-np-connect summary{display:list-item;line-height:44px;font-weight:650;cursor:pointer}
+#ultera-summary #s-np-form{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+#ultera-summary #s-np-form label{grid-column:1/-1;font-size:12px}
+#ultera-summary #s-np-key{min-width:0;width:100%;padding:7px 9px;border:1px solid #cbd5ca;border-radius:8px}
+@media(max-width:760px){
+  #ultera-summary .s-head{flex-wrap:wrap;gap:8px}
+  #ultera-summary .s-head-meta{justify-content:flex-start;width:100%;gap:6px}
+  #ultera-summary button.s-np-line{min-height:44px;max-width:100%;overflow-x:auto;gap:6px}
+  #ultera-summary .s-np-line>span{padding-left:6px}
+}
