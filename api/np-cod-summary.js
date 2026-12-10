@@ -4,7 +4,9 @@ const NP='https://api.novaposhta.ua/v2.0/json/';
 const ACCOUNT='Кодацька';
 const SETTING='secret:finance.np_cod_v1';
 const POST_CODES=new Set([2,3,4,5,6,7,8,41,42,101]);
-class Unavailable extends Error {}
+class Unavailable extends Error {
+  constructor(stage='configuration',detail={}){super(stage);this.stage=stage;this.detail=detail;}
+}
 class WrongAccount extends Error {}
 const jsonString = v => v==null?'':String(v).trim();
 function dates(now){
@@ -37,24 +39,44 @@ function totalHint(info){
   return /^\d{1,8}$/.test(n)?Number(n):null;
 }
 async function npFetch(fetcher,key,model,method,props,deadline){
-  const ms=Math.min(6500,deadline-Date.now());
-  if(ms<1)throw new Unavailable();
-  let response;
-  try{
-    response=await fetcher(NP,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({apiKey:key,modelName:model,calledMethod:method,methodProperties:props}),signal:AbortSignal.timeout(ms)});
-    if(!response.ok)throw new Unavailable();
-    const data=await response.json();
-    if(data?.success!==true||!Array.isArray(data.data))throw new Unavailable();
-    return data;
-  }catch{throw new Unavailable();}
+  const page = Number(props.Page)||1;
+  for(let attempt=0;attempt<2;attempt++){
+    const ms=Math.min(10500,deadline-Date.now());
+    if(ms<1)throw new Unavailable('np_deadline',{page});
+    let response;
+    try{
+      response=await fetcher(NP,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({apiKey:key,modelName:model,calledMethod:method,methodProperties:props}),signal:AbortSignal.timeout(ms)});
+    }catch(err){
+      if(attempt===0&&deadline-Date.now()>3500)continue;
+      throw new Unavailable(err?.name==='TimeoutError'||err?.name==='AbortError'?'np_timeout':'np_network',{page});
+    }
+    if(!response.ok){
+      if(attempt===0&&(response.status===429||response.status>=500)&&deadline-Date.now()>3500){
+        const seconds=Number(response.headers?.get('Retry-After'));
+        if(Number.isFinite(seconds)&&seconds>=0&&seconds<=2){
+          if(seconds>0)await new Promise(resolve=>setTimeout(resolve,seconds*1000));
+          continue;
+        }
+      }
+      throw new Unavailable('np_http',{page,status:response.status});
+    }
+    let result;
+    try{result=await response.json();}
+    catch{throw new Unavailable('np_json',{page});}
+    if(result?.success!==true||!Array.isArray(result.data)){
+      const codes=Array.isArray(result?.errorCodes)?result.errorCodes.map(String).filter(x=>/^\d{1,12}$/.test(x)).slice(0,4):[];
+      throw new Unavailable('np_rejected',{page,codes});
+    }
+    return result;
+  }
 }
 async function verifyAccount(fetcher,key,deadline){
   const d=await npFetch(fetcher,key,'Counterparty','getCounterparties',{CounterpartyProperty:'Sender',Page:'1'},deadline);
   const matched=d.data.some(r=>[r.LastName,r.Description,r.CounterpartyFullName].some(n=>/кодацьк[а-яіїєґ]*/iu.test(jsonString(n))));
   if(!matched)throw new WrongAccount();
 }
-async function calculate(fetcher,key,now,deadline=Date.now()+26000){
+async function calculate(fetcher,key,now,deadline=Date.now()+28000){
   const [from,to]=dates(now);
   const totals={work:{count:0,cents:0},post:{count:0,cents:0}};
   let expected=null,complete=false,missingAmount=0;
@@ -79,7 +101,8 @@ async function calculate(fetcher,key,now,deadline=Date.now()+26000){
     if(expected!==null&&seen.size>=expected){complete=true;break;}
     if(seen.size===before)break;
   }
-  if(!complete||missingAmount)throw new Unavailable();
+  if(!complete)throw new Unavailable('np_incomplete',{scanned:seen.size,expected});
+  if(missingAmount)throw new Unavailable('np_missing_amount',{count:missingAmount,scanned:seen.size});
   return {account:ACCOUNT,from,to,scanned:seen.size,...totals};
 }
 function createHandler({fetcher=globalThis.fetch,env=process.env,now=()=>new Date()}={}){
@@ -103,7 +126,7 @@ function createHandler({fetcher=globalThis.fetch,env=process.env,now=()=>new Dat
       const user=await auth.json();
       if(!user.id||!user.email||!user.email_confirmed_at||user.is_anonymous)return send(403,{code:'ACCESS'});
       const admin=await sb('/rest/v1/ulhome_admins?'+new URLSearchParams({select:'email',email:'eq.'+user.email,limit:'1'}),bearer);
-      if(!admin.ok)throw new Unavailable();
+      if(!admin.ok)throw new Unavailable('admin_read',{status:admin.status});
       const allowed=await admin.json();
       if(!Array.isArray(allowed)||!allowed.some(a=>a.email===user.email))return send(403,{code:'ACCESS'});
       let key;
@@ -116,25 +139,27 @@ function createHandler({fetcher=globalThis.fetch,env=process.env,now=()=>new Dat
         if(!isKey(key))return send(400,{code:'INVALID_KEY'});
       }else{
         const config=await sb(settingsPath+'?'+new URLSearchParams({select:'value',key:'eq.'+SETTING,limit:'1'}),bearer);
-        if(!config.ok)throw new Unavailable();
+        if(!config.ok)throw new Unavailable('config_read',{status:config.status});
         const rows=await config.json();
-        if(!Array.isArray(rows))throw new Unavailable();
+        if(!Array.isArray(rows))throw new Unavailable('config_shape');
         if(!rows.length)return send(409,{code:'NOT_CONFIGURED'});
         try{key=unseal(rows[0].value,service);}
         catch{return send(409,{code:'RECONNECT'});}
         if(!isKey(key))return send(409,{code:'RECONNECT'});
       }
-      const deadline=Date.now()+26000;
+      const deadline=Date.now()+28000;
       if(req.method==='POST')await verifyAccount(fetcher,key,deadline);
       const snapshot=await calculate(fetcher,key,now(),deadline);
       if(req.method==='POST'){
         const write=await sb(settingsPath+'?on_conflict=key',{...bearer,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
           {method:'POST',body:JSON.stringify({key:SETTING,value:seal(key,service),updated_at:now().toISOString()})});
-        if(!write.ok)throw new Unavailable();
+        if(!write.ok)throw new Unavailable('config_write',{status:write.status});
       }
       return send(200,{...snapshot,updatedAt:now().toISOString()});
     }catch(e){
       if(e instanceof WrongAccount)return send(422,{code:'WRONG_ACCOUNT'});
+      // Diagnostics are deliberately stage-only: no raw error, credentials, waybills or amounts.
+      console.warn('[np-cod-summary]',JSON.stringify(e instanceof Unavailable?{stage:e.stage,...e.detail}:{stage:'internal'}));
       return send(502,{code:'UNAVAILABLE'});
     }
   };
