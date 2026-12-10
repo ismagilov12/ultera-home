@@ -17,8 +17,79 @@
   try{config=C.settings(JSON.parse(localStorage.getItem('ultera_summary_assumptions_v1')||'null'));}catch{}
   function delta(value,old,invert){if(value===null||old===null||!old)return '';const v=(value-old)/Math.abs(old);return '<div class="s-delta '+((v>=0)!==!!invert?'s-positive':'s-negative')+'">'+(v>=0?'↑ ':'↓ ')+pct(Math.abs(v))+' до попереднього періоду</div>';}
   function tile(label,value,sub,d,featured){return '<article class="s-kpi '+(featured?'featured':'')+'"><div class="label">'+label+'</div><div class="value">'+value+'</div><div class="sub">'+sub+'</div>'+d+'</article>';}
-  root.innerHTML='<div class="s-head"><div><div class="s-eyebrow">ULTERA / Бізнес-аналітика</div><h1>Зведення</h1></div><span class="s-badge" id="s-fresh"><i class="s-dot"></i> Дані захищені входом</span></div><div class="s-toolbar"><button data-preset="today">Сьогодні</button><button data-preset="7" class="active">7 завершених днів</button><button data-preset="month">Цей місяць</button><button data-preset="30">30 завершених днів</button><label>Від <input id="s-from" type="date" aria-label="Початок періоду" value="'+range.from+'"></label><label>До <input id="s-to" type="date" aria-label="Кінець періоду" value="'+range.to+'"></label><button id="s-apply">Показати</button><span class="s-spacer"></span><button id="s-refresh" class="primary">Оновити дані</button></div><div id="s-error" role="alert"></div><div id="s-content"><div class="s-loading">Завантажую продажі та витрати…</div></div><details class="s-panel s-settings" hidden><summary>Параметри розрахунку <span class="s-muted">Курс, собівартість, загальні витрати</span></summary><form id="s-config"><div class="s-settings-grid">'+[['fx','Курс грн / $'],['standard','Звичайна пара, грн'],['thermal','Низька термо, грн'],['boot','Високий термо, грн'],['insole','Устілки, грн (якщо відомо)'],['overhead','Загальні витрати за місяць, грн'],['extra','Додаткові витрати за період, грн']].map(([k,label])=>'<label>'+label+'<input name="'+k+'" type="number" min="'+(k==='fx'?'.01':'0')+'" step=".01" value="'+(config[k]??'')+'" '+(k==='insole'?'':'required')+'></label>').join('')+'</div><p class="s-muted">Собівартість і загальні витрати нижче — ваші планові вводні, не перевірені фактичні витрати. Якщо в позиції є собівартість CRM, пріоритет має вона. Не дублюйте зарплату виробництва у нормі та загальних витратах. Зміни тут не змінюють ціни чи замовлення.</p><button type="submit" style="margin-top:14px">Перерахувати</button></form></details>';
+  root.innerHTML='<div class="s-head"><div><div class="s-eyebrow">ULTERA / Бізнес-аналітика</div><h1>Зведення</h1></div><div class="s-head-meta"><button type="button" class="s-np-line" id="s-np-toggle" aria-haspopup="dialog" aria-controls="s-np-dialog"><i class="s-np-dot" aria-hidden="true"></i><b>Нова пошта</b><span>В роботі <strong id="s-np-work">—</strong></span><span>На пошті <strong id="s-np-post">—</strong></span><small id="s-np-short" hidden></small></button><span class="s-badge" id="s-fresh"><i class="s-dot"></i> Дані захищені входом</span></div><dialog id="s-np-dialog" aria-labelledby="s-np-title"><div class="s-np-dialog-head"><h2 id="s-np-title">Післяплата · Нова пошта</h2><button id="s-np-close" type="button" aria-label="Закрити">×</button></div><p id="s-np-period" class="s-muted">Кодацька · накладні за останні 30 днів</p><p class="s-muted">«На пошті» включає відправлення в дорозі та на відділенні. Це очікувана післяплата, не гроші на рахунку.</p><p id="s-np-message" role="status"></p><button id="s-np-refresh" type="button">Оновити післяплату</button><details id="s-np-connect"><summary>Підключити акаунт</summary><p class="s-muted">Вставте API-ключ акаунта Кодацької. Ключ зберігається на сервері в зашифрованому вигляді.</p><form id="s-np-form"><label for="s-np-key">API-ключ Нової пошти</label><input type="password" id="s-np-key" required maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="s-np-save" type="submit">Підключити</button></form></details></dialog></div><div class="s-toolbar"><button data-preset="today">Сьогодні</button><button data-preset="7" class="active">7 завершених днів</button><button data-preset="month">Цей місяць</button><button data-preset="30">30 завершених днів</button><label>Від <input id="s-from" type="date" aria-label="Початок періоду" value="'+range.from+'"></label><label>До <input id="s-to" type="date" aria-label="Кінець періоду" value="'+range.to+'"></label><button id="s-apply">Показати</button><span class="s-spacer"></span><button id="s-refresh" class="primary">Оновити дані</button></div><div id="s-error" role="alert"></div><div id="s-content"><div class="s-loading">Завантажую продажі та витрати…</div></div><details class="s-panel s-settings" hidden><summary>Параметри розрахунку <span class="s-muted">Курс, собівартість, загальні витрати</span></summary><form id="s-config"><div class="s-settings-grid">'+[['fx','Курс грн / $'],['standard','Звичайна пара, грн'],['thermal','Низька термо, грн'],['boot','Високий термо, грн'],['insole','Устілки, грн (якщо відомо)'],['overhead','Загальні витрати за місяць, грн'],['extra','Додаткові витрати за період, грн']].map(([k,label])=>'<label>'+label+'<input name="'+k+'" type="number" min="'+(k==='fx'?'.01':'0')+'" step=".01" value="'+(config[k]??'')+'" '+(k==='insole'?'':'required')+'></label>').join('')+'</div><p class="s-muted">Собівартість і загальні витрати нижче — ваші планові вводні, не перевірені фактичні витрати. Якщо в позиції є собівартість CRM, пріоритет має вона. Не дублюйте зарплату виробництва у нормі та загальних витратах. Зміни тут не змінюють ціни чи замовлення.</p><button type="submit" style="margin-top:14px">Перерахувати</button></form></details>';
   const el=id=>document.getElementById(id);
+  const npMoney=new Intl.NumberFormat('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const npErrors={
+    NOT_CONFIGURED:'Підключіть акаунт Нової пошти.',RECONNECT:'Потрібно підключити ключ ще раз.',
+    WRONG_ACCOUNT:'Це не акаунт Кодацької. Перевірте ключ.',INVALID_KEY:'Введіть дійсний API-ключ Нової пошти.',
+    AUTH:'Сесію завершено. Увійдіть знову.',ACCESS:'Потрібен доступ адміністратора.',OWNER_REQUIRED:'Підключити ключ може власник адмінки.',FINANCE_LOCKED:'Фінансовий доступ закрито.',
+    UNAVAILABLE:'Нова пошта не повернула повні дані. Спробуйте ще раз.'
+  };
+  let npSnapshot=null,npBusy=false,npChecked=0,npState='',npGeneration=0,npController=null;
+  function npMessage(message){el('s-np-message').textContent=message;}
+  function npRender(){
+    const flag=el('s-np-short'),work=el('s-np-work'),post=el('s-np-post'),form=el('s-np-connect'),btn=el('s-np-refresh');
+    const stamp=npSnapshot?new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',hour:'2-digit',minute:'2-digit'}).format(new Date(npSnapshot.updatedAt)):'';
+    const value=kind=>npSnapshot?npMoney.format(npSnapshot[kind].cents/100)+' ₴':'—';
+    work.textContent=value('work');post.textContent=value('post');
+    flag.textContent=npBusy?'Оновлення…':npState?(npSnapshot?'Не оновлено':'Підключення'):'';
+    flag.hidden=!flag.textContent;
+    el('s-np-toggle').dataset.state=npBusy?'loading':npState?'warning':npSnapshot?'ready':'idle';
+    el('s-np-toggle').title=npSnapshot?('Кодацька · '+npSnapshot.from+'–'+npSnapshot.to+' · '+(npState?'останні дані ':'оновлено ')+stamp+' за Києвом. Очікувана післяплата, не виплата на рахунок.'):
+      'Нова пошта · поточна післяплата, не виплата на рахунок';
+    el('s-np-period').textContent=npSnapshot?('Кодацька · '+npSnapshot.from+'–'+npSnapshot.to+' · '+stamp+' за Києвом'):'Кодацька · накладні за останні 30 днів';
+    form.querySelector('summary').textContent=npSnapshot?'Змінити API-ключ':'Підключити акаунт';
+    btn.disabled=npBusy;el('s-np-save').disabled=npBusy;
+  }
+  async function loadNp(force=false,candidate=null){
+    if(window.ULTERA_SUMMARY_PREVIEW||!SESSION?.access_token||npBusy||(!force&&Date.now()-npChecked<180000))return;
+    const mine=++npGeneration;npController=new AbortController();
+    npBusy=true;npChecked=Date.now();npMessage('');npRender();
+    try{
+      if(force)await ensureFreshSession();
+      if(mine!==npGeneration||!SESSION?.access_token)return;
+      const headers={...authHeaders()};const options={headers,cache:'no-store',signal:npController.signal};
+      if(candidate!==null){headers['Content-Type']='application/json';options.method='POST';options.body=JSON.stringify({apiKey:candidate});}
+      const res=await fetch('/api/np-cod-summary',options),body=await res.json();
+      if(mine!==npGeneration||!SESSION?.access_token)return;
+      if(!res.ok){
+        const code=Object.hasOwn(npErrors,body.code)?body.code:'UNAVAILABLE';
+        if(candidate===null&&['NOT_CONFIGURED','RECONNECT','ACCESS','AUTH'].includes(code))npSnapshot=null;
+        npState=code;npMessage(npErrors[code]);
+        if(['NOT_CONFIGURED','RECONNECT','INVALID_KEY','WRONG_ACCOUNT'].includes(code))el('s-np-connect').open=true;
+        return;
+      }
+      if(!['work','post'].every(k=>Number.isSafeInteger(body[k]?.cents)&&body[k].cents>=0&&Number.isSafeInteger(body[k]?.count)&&body[k].count>=0)||!Number.isFinite(Date.parse(body.updatedAt)))
+        throw new Error('Invalid aggregate');
+      npSnapshot=body;npState='';
+      npMessage('У роботі: '+body.work.count+' ТТН · У дорозі / на відділенні: '+body.post.count+' ТТН.');
+      if(candidate!==null)el('s-np-connect').open=false;
+    }catch{
+      if(mine===npGeneration){npState='UNAVAILABLE';npMessage(npErrors.UNAVAILABLE);}
+    }finally{
+      if(mine===npGeneration){npBusy=false;npController=null;npRender();}
+    }
+  }
+  const npDialog=el('s-np-dialog');
+  el('s-np-toggle').onclick=()=>{
+    if(!npDialog.open)npDialog.showModal();
+    if(!npSnapshot&&!npState)loadNp(true);
+  };
+  el('s-np-close').onclick=()=>npDialog.close();
+  npDialog.addEventListener('close',()=>{el('s-np-key').value='';});
+  el('s-np-refresh').onclick=()=>loadNp(true);
+  el('s-np-form').onsubmit=e=>{
+    e.preventDefault();if(npBusy)return;
+    const input=el('s-np-key'),key=input.value.trim();input.value='';
+    if(key)loadNp(true,key);
+  };
+  function resetNp(){
+    npGeneration++;npController?.abort();npController=null;npSnapshot=null;npBusy=false;npState='';npChecked=0;
+    if(npDialog.open)npDialog.close();
+    el('s-np-key').value='';el('s-np-connect').open=false;npMessage('');npRender();
+  }
+
   root.querySelector('.s-toolbar').insertAdjacentHTML('afterend','<div class="s-toolbar"><label>Джерело <select id="s-source" aria-label="Джерело замовлень"><option value="all">Усі джерела KeyCRM</option></select></label><span class="s-muted" id="s-source-note">Усі замовлення читаються безпосередньо з CRM, без дублювання сайтом.</span></div>');
   function notices(r){
     const b=r.buckets,parts=[];
@@ -305,12 +376,12 @@
   el('s-refresh').onclick=()=>load(true);
   el('s-source').onchange=e=>{sourceFilter=e.target.value;render();};
   el('s-config').onsubmit=e=>{e.preventDefault();try{config=C.settings(Object.fromEntries(new FormData(e.target)));localStorage.setItem('ultera_summary_assumptions_v1',JSON.stringify(config));render();el('s-error').innerHTML='';}catch(e){el('s-error').innerHTML='<div class="s-notice s-error">'+esc(e.message)+'</div>';}};
-  document.getElementById('logout-btn')?.addEventListener('click',()=>{requestVersion++;data=null;result=null;prior=null;config={...C.DEFAULTS};loaded=false;localStorage.removeItem('ultera_summary_assumptions_v1');root.querySelector('.s-settings').hidden=true;for(const input of el('s-config').querySelectorAll('input'))input.value='';el('s-content').innerHTML='';el('s-error').innerHTML='';});
+  document.getElementById('logout-btn')?.addEventListener('click',()=>{resetNp();requestVersion++;data=null;result=null;prior=null;config={...C.DEFAULTS};loaded=false;localStorage.removeItem('ultera_summary_assumptions_v1');root.querySelector('.s-settings').hidden=true;for(const input of el('s-config').querySelectorAll('input'))input.value='';el('s-content').innerHTML='';el('s-error').innerHTML='';});
   if(typeof ResizeObserver!=='undefined'){
     let lastWidth=0;
     new ResizeObserver(entries=>{const width=Math.round(entries[0].contentRect.width);if(width!==lastWidth){lastWidth=width;if(result&&el('s-trend-cards')){renderTrendCards();renderModelChart();}}}).observe(root);
   }
-  const link=document.querySelector('[data-page="summary"]');if(link)link.addEventListener('click',()=>load(false));
+  const link=document.querySelector('[data-page="summary"]');if(link)link.addEventListener('click',()=>{load(false);loadNp();});
   if(window.ULTERA_SUMMARY_PREVIEW)load(false);
   else if(location.hash==='#summary'){const check=()=>{if(typeof SESSION!=='undefined'&&SESSION?.access_token){link?.click();clearInterval(timer);}};const timer=setInterval(check,700);setTimeout(()=>clearInterval(timer),20000);check();}
 })();
