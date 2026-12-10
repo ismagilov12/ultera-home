@@ -19,6 +19,11 @@
   function tile(label,value,sub,d,featured){return '<article class="s-kpi '+(featured?'featured':'')+'"><div class="label">'+label+'</div><div class="value">'+value+'</div><div class="sub">'+sub+'</div>'+d+'</article>';}
   root.innerHTML='<div class="s-head"><div><div class="s-eyebrow">ULTERA / Бізнес-аналітика</div><h1>Зведення</h1></div><div class="s-head-meta"><button type="button" class="s-np-line" id="s-np-toggle" aria-haspopup="dialog" aria-controls="s-np-dialog"><i class="s-np-dot" aria-hidden="true"></i><b>Нова пошта</b><span>В роботі <strong id="s-np-work">—</strong></span><span>На пошті <strong id="s-np-post">—</strong></span><small id="s-np-short" hidden></small></button><span class="s-badge" id="s-fresh"><i class="s-dot"></i> Дані захищені входом</span></div><dialog id="s-np-dialog" aria-labelledby="s-np-title"><div class="s-np-dialog-head"><h2 id="s-np-title">Післяплата · Нова пошта</h2><button id="s-np-close" type="button" aria-label="Закрити">×</button></div><p id="s-np-period" class="s-muted">Кодацька · накладні за останні 30 днів</p><p class="s-muted">«На пошті» включає відправлення в дорозі та на відділенні. Це очікувана післяплата, не гроші на рахунку.</p><p id="s-np-message" role="status"></p><button id="s-np-refresh" type="button">Оновити післяплату</button><details id="s-np-connect"><summary>Підключити акаунт</summary><p class="s-muted">Вставте API-ключ акаунта Кодацької. Ключ зберігається на сервері в зашифрованому вигляді.</p><form id="s-np-form"><label for="s-np-key">API-ключ Нової пошти</label><input type="password" id="s-np-key" required maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="s-np-save" type="submit">Підключити</button></form></details></dialog></div><div class="s-toolbar"><button data-preset="today">Сьогодні</button><button data-preset="7" class="active">7 завершених днів</button><button data-preset="month">Цей місяць</button><button data-preset="30">30 завершених днів</button><label>Від <input id="s-from" type="date" aria-label="Початок періоду" value="'+range.from+'"></label><label>До <input id="s-to" type="date" aria-label="Кінець періоду" value="'+range.to+'"></label><button id="s-apply">Показати</button><span class="s-spacer"></span><button id="s-refresh" class="primary">Оновити дані</button></div><div id="s-error" role="alert"></div><div id="s-content"><div class="s-loading">Завантажую продажі та витрати…</div></div><details class="s-panel s-settings" hidden><summary>Параметри розрахунку <span class="s-muted">Курс, собівартість, загальні витрати</span></summary><form id="s-config"><div class="s-settings-grid">'+[['fx','Курс грн / $'],['standard','Звичайна пара, грн'],['thermal','Низька термо, грн'],['boot','Високий термо, грн'],['insole','Устілки, грн (якщо відомо)'],['overhead','Загальні витрати за місяць, грн'],['extra','Додаткові витрати за період, грн']].map(([k,label])=>'<label>'+label+'<input name="'+k+'" type="number" min="'+(k==='fx'?'.01':'0')+'" step=".01" value="'+(config[k]??'')+'" '+(k==='insole'?'':'required')+'></label>').join('')+'</div><p class="s-muted">Собівартість і загальні витрати нижче — ваші планові вводні, не перевірені фактичні витрати. Якщо в позиції є собівартість CRM, пріоритет має вона. Не дублюйте зарплату виробництва у нормі та загальних витратах. Зміни тут не змінюють ціни чи замовлення.</p><button type="submit" style="margin-top:14px">Перерахувати</button></form></details>';
   const el=id=>document.getElementById(id);
+  let freshSessionPending=null;
+  function summarySession(){
+    if(!freshSessionPending)freshSessionPending=Promise.resolve().then(()=>ensureFreshSession()).finally(()=>{freshSessionPending=null;});
+    return freshSessionPending;
+  }
   const npMoney=new Intl.NumberFormat('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2});
   const npErrors={
     NOT_CONFIGURED:'Підключіть акаунт Нової пошти.',RECONNECT:'Потрібно підключити ключ ще раз.',
@@ -47,7 +52,7 @@
     const mine=++npGeneration;npController=new AbortController();
     npBusy=true;npChecked=Date.now();npMessage('');npRender();
     try{
-      if(force)await ensureFreshSession();
+      await summarySession();
       if(mine!==npGeneration||!SESSION?.access_token)return;
       const headers={...authHeaders()};const options={headers,cache:'no-store',signal:npController.signal};
       if(candidate!==null){headers['Content-Type']='application/json';options.method='POST';options.body=JSON.stringify({apiKey:candidate});}
@@ -342,7 +347,7 @@
       const previous=C.previous(range.from,range.to);
       if(window.ULTERA_SUMMARY_PREVIEW){data=window.ULTERA_SUMMARY_PREVIEW;el('s-refresh').textContent='Перечитати знімок';}
       else {
-        await ensureFreshSession();let adSyncError=null;
+        await summarySession();let adSyncError=null;
         if(force&&data?.metadata?.adSyncConfigured){
           try{const syncResponse=await fetch('/api/meta-spend-sync',{method:'POST',headers:authHeaders(),cache:'no-store',signal:AbortSignal.timeout(210000)});const syncBody=await syncResponse.json();if(!syncResponse.ok)adSyncError=syncBody.error||'Рекламу не оновлено; показано останні збережені дані.';}
           catch{adSyncError='Рекламу не оновлено; показано останні збережені дані.';}
