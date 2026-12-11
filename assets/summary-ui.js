@@ -352,7 +352,7 @@
           try{const syncResponse=await fetch('/api/meta-spend-sync',{method:'POST',headers:authHeaders(),cache:'no-store',signal:AbortSignal.timeout(210000)});const syncBody=await syncResponse.json();if(!syncResponse.ok)adSyncError=syncBody.error||'Рекламу не оновлено; показано останні збережені дані.';}
           catch{adSyncError='Рекламу не оновлено; показано останні збережені дані.';}
         }
-        const response=await fetch('/api/summary?from='+previous.from+'&to='+range.to+'&include_plan=2026-11'+(force?'&refresh=1':''),{headers:authHeaders(),cache:'no-store'});const body=await response.json();if(!response.ok)throw new Error(body.error||'Не вдалося завантажити зведення');data={...body,adSyncError};
+        const response=await fetch('/api/summary?from='+previous.from+'&to='+range.to+'&include_plan=2026-12'+(force?'&refresh=1':''),{headers:authHeaders(),cache:'no-store'});const body=await response.json();if(!response.ok)throw new Error(body.error||'Не вдалося завантажити зведення');data={...body,adSyncError};
       }
       if(version!==requestVersion)return;
       const sources=data.sources||[];

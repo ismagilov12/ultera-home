@@ -6,7 +6,7 @@ const {loadSiteRows,enrichVersions,loadWayfp,mergePayments}=require('./_summary-
 const ACCOUNT='1095942551692734';
 // Quantity targets are per month; financial assumptions remain in the private
 // authenticated configuration, not in the repository or browser assets.
-const PLAN_TARGETS=Object.freeze({'2026-10':300,'2026-11':450});
+const PLAN_TARGETS=Object.freeze({'2026-10':300,'2026-11':450,'2026-12':400});
 function kyivMidnight(date){
   dates(date,date);
   const utc=Date.parse(date+'T00:00:00Z');let value=utc;
