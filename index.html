@@ -3749,7 +3749,21 @@ window.ulteraNormalizeAutumnCopy(DATA);
   oreoProduct.sizes.forEach(function(size){ size.price = oreoProduct.price; delete size.price_old; });
   function mergeIntoThermoFamily(event){
     var localUids = [blackUid, blueUid, pistachioWhiteUid, beigeUid, sageUid, oreoUid];
-    var winterProducts = [blackProduct, blueProduct, pistachioWhiteProduct, beigeProduct, sageProduct];
+    // Keep the Sage presentation, but use its live size/stock list instead of reintroducing removed sizes.
+    var liveSage = event && Array.isArray(DATA.all) ? DATA.all.find(function(v){
+      return v && String(v.uid || '') === sageUid && v.family === 'Aganta Thermo';
+    }) : null;
+    var sageSizeList = liveSage && Array.isArray(liveSage.size_list) && liveSage.size_list.length
+      ? liveSage.size_list
+      : sageProduct.size_list.filter(function(s){ return String(s.eu) !== '42'; });
+    var sageAvailableSizes = new Set(sageSizeList.map(function(s){ return String(s.eu); }));
+    var sageForDisplay = Object.assign({}, sageProduct, {
+      size_list: sageSizeList,
+      sizes: sageProduct.sizes.filter(function(s){
+        return sageAvailableSizes.has(String(s.editions.split(':')[1] || '').split(' - ')[0]);
+      })
+    });
+    var winterProducts = [blackProduct, blueProduct, pistachioWhiteProduct, beigeProduct, sageForDisplay];
     var activeOreo = event ? DATA.all.find(function(v){ return v.uid === oreoUid && v.family === 'Aganta Thermo'; }) : oreoProduct;
     if (activeOreo) {
       activeOreo.family = 'Thermo';
