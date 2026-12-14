@@ -295,7 +295,17 @@ module.exports = async function handler(req, res){
       if (p.family === 'Tees'){ skipped++; continue; }
       if (p.feed_enabled === false){ skipped++; continue; }
       const variant = winterVariants.get(p.uid);
-      const sizes = variant && Array.isArray(p.size_list) ? p.size_list.filter(s => s?.eu && !(parseInt(s.qty, 10) < 1)).map(s => s.eu) : [];
+      // Low Aganta Oreo's standard item must mirror the sizes shown in the shop.
+      // Leave the legacy default for all other non-winter items.
+      const lowOreoStandard = !airtex && p.uid === '924701650982';
+      const sizesFromCatalogue = !!variant || lowOreoStandard;
+      let sizes = sizesFromCatalogue && Array.isArray(p.size_list)
+        ? p.size_list.filter(s => s?.eu && !(parseInt(s.qty, 10) < 1)).map(s => s.eu)
+        : [];
+      if (lowOreoStandard) {
+        sizes = [...new Set(sizes.map(String).map(s => s.trim()).filter(s => /^[1-9]\d$/.test(s)))]
+          .sort((a, b) => Number(a) - Number(b));
+      }
       if (airtex && (!variant || !sizes.length)) { skipped++; continue; }
       const highWinter = !airtex && !!variant;
       const mainImg = variant ? new URL(variant.photo, SITE).href : p.photo;
@@ -352,7 +362,7 @@ module.exports = async function handler(req, res){
         fields.push('<g:size_system>EU</g:size_system>');
         fields.push('<g:material>100% бавовна 240 gsm</g:material>');
       } else {
-        if (!variant || sizes.length) fields.push('<g:size>' + (variant ? xescape(sizes.join(',')) : '40,41,42,43,44,45') + '</g:size>');
+        if (!sizesFromCatalogue || sizes.length) fields.push('<g:size>' + (sizesFromCatalogue ? xescape(sizes.join(',')) : '40,41,42,43,44,45') + '</g:size>');
         fields.push('<g:size_system>EU</g:size_system>');
       }
       fields.push('<g:gender>' + mapGender(p.gender) + '</g:gender>');
@@ -392,3 +402,4 @@ items.join('\n') + '\n' +
     res.end('Feed error: ' + (e && e.message ? e.message : 'unknown'));
   }
 };
+
