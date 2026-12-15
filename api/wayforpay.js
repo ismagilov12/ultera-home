@@ -323,8 +323,9 @@ function sendPaymentForm(res, body, merchant, charge) {
                       'googlePay', 'applePay', 'qrCode', 'masterPass', 'visaCheckout', 'credit', 'lpTerminal'];
   const psRaw = String(body.paymentSystems || '').trim();
   if (mode === 'parts') {
-    formData.paymentSystems = 'payPartsMono;payPartsAbank;payPartsPrivat;payPartsPumb;payPartsOtp';
-    formData.defaultPaymentSystem = 'payPartsMono';
+    // Let WayForPay present the banks enabled for this merchant. Do not force
+    // monobank: a buyer may use another bank, or the merchant may not offer it.
+    formData.paymentSystems = 'payPartsMono;payPartsPrivat;payParts;payPartsAbank;instantAbank;payPartsPumb;payPartsOtp;globusPlus';
   } else if (psRaw) {
     const ps = psRaw.split(';').map(s => s.trim()).filter(s => ALLOWED_PS.indexOf(s) !== -1);
     if (ps.length) formData.paymentSystems = ps.join(';');

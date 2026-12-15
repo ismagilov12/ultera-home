@@ -163,8 +163,9 @@ test('installments use the saved discounted order total and open only bank insta
   assert.equal(chargedAmount, saved.total);
   assert.equal(formData.amount, '2759.00');
   assert.deepEqual(formData.productPrice, ['2759.00']);
-  assert.equal(formData.defaultPaymentSystem, 'payPartsMono');
-  assert.deepEqual(formData.paymentSystems.split(';'), ['payPartsMono','payPartsAbank','payPartsPrivat','payPartsPumb','payPartsOtp']);
+  assert.equal(formData.defaultPaymentSystem, undefined);
+  assert.deepEqual(formData.paymentSystems.split(';'), ['payPartsMono','payPartsPrivat','payParts','payPartsAbank','instantAbank','payPartsPumb','payPartsOtp','globusPlus']);
+  assert.ok(!formHtml.includes('name="defaultPaymentSystem"'));
   assert.ok(formHtml.includes('name="paymentSystems" value="' + formData.paymentSystems + '"'));
   assert.equal((await invoke(payment, request)).body.chargedAmount, chargedAmount);
   assert.equal(promoUses, 1);
