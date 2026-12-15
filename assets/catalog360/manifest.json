@@ -836,4 +836,82 @@
       "#ffffff"
     ]
   }
+,
+  {
+    "uid": "550020261216",
+    "name": "Aganta Thermo Oreo Graphite",
+    "src": "https://ultera.in.ua/?p=aganta-thermo-oreo-graphite%2C550020261216",
+    "originalFile": "https://ultera.in.ua/assets/catalog360/aganta-thermo-oreo-graphite/side.webp",
+    "status": "prepared",
+    "frames": 8,
+    "cols": 4,
+    "rows": 2,
+    "method": "AI reconstruction from catalog product imagery · 8 discrete views",
+    "atlas": "aganta-thermo-oreo-graphite/turntable.webp",
+    "atlasSize": [
+      1672,
+      836
+    ],
+    "hq": true,
+    "bounds": [
+      {
+        "x": 16,
+        "y": 63,
+        "width": 388,
+        "height": 273
+      },
+      {
+        "x": 16,
+        "y": 63,
+        "width": 388,
+        "height": 280
+      },
+      {
+        "x": 16,
+        "y": 63,
+        "width": 388,
+        "height": 282
+      },
+      {
+        "x": 16,
+        "y": 63,
+        "width": 388,
+        "height": 280
+      },
+      {
+        "x": 16,
+        "y": 63,
+        "width": 388,
+        "height": 273
+      },
+      {
+        "x": 16,
+        "y": 63,
+        "width": 388,
+        "height": 290
+      },
+      {
+        "x": 16,
+        "y": 63,
+        "width": 388,
+        "height": 294
+      },
+      {
+        "x": 16,
+        "y": 63,
+        "width": 388,
+        "height": 294
+      }
+    ],
+    "backgrounds": [
+      "#fdfdfd",
+      "#fdfdfd",
+      "#fdfdfd",
+      "#fdfdfd",
+      "#fdfdfd",
+      "#fdfdfd",
+      "#fdfdfd",
+      "#fdfdfd"
+    ]
+  }
 ]

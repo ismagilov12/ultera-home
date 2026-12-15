@@ -3666,6 +3666,7 @@ window.ulteraNormalizeAutumnCopy(DATA);
   var beigeUid = window.ulteraCatalogRules.agantaThermo.beige;
   var sageUid = window.ulteraCatalogRules.agantaThermo.sage;
   var oreoUid = window.ulteraCatalogRules.agantaThermo.oreo;
+  var graphiteOreoUid = '550020261216';
   var sizePairs = [['40','26'],['41','27'],['42','28'],['43','28.5'],['44','29'],['45','30']];
   function makeProduct(uid, title, colorName, swatch, photo, desc){
     return {
@@ -3749,7 +3750,7 @@ window.ulteraNormalizeAutumnCopy(DATA);
   oreoProduct.price_old = null;
   oreoProduct.sizes.forEach(function(size){ size.price = oreoProduct.price; delete size.price_old; });
   function mergeIntoThermoFamily(event){
-    var localUids = [blackUid, blueUid, pistachioWhiteUid, beigeUid, sageUid, oreoUid];
+    var localUids = [blackUid, blueUid, pistachioWhiteUid, beigeUid, sageUid, oreoUid, graphiteOreoUid];
     // Keep the Sage presentation, but use its live size/stock list instead of reintroducing removed sizes.
     var liveSage = event && Array.isArray(DATA.all) ? DATA.all.find(function(v){
       return v && String(v.uid || '') === sageUid && v.family === 'Aganta Thermo';
@@ -3770,6 +3771,9 @@ window.ulteraNormalizeAutumnCopy(DATA);
       activeOreo.family = 'Thermo';
       winterProducts.push(activeOreo);
     }
+    // Show this separate colour only after the published catalog has supplied it.
+    var graphiteOreo = event && DATA.all.find(function(v){ return v && String(v.uid || '') === graphiteOreoUid; });
+    if (graphiteOreo) winterProducts.push(Object.assign({}, graphiteOreo, {family:'Thermo',slug:'aganta-thermo-oreo-graphite'}));
     blackProduct.family = 'Thermo';
     blueProduct.family = 'Thermo';
     pistachioWhiteProduct.family = 'Thermo';
