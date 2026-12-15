@@ -2701,7 +2701,7 @@ video[src*="/assets/hunk-thermo-barefoot-women/"] {
         <div id="cdShapePromo" class="cd-promo" hidden></div>
         <div class="cd-foot">
           <div class="cd-sum"><span>Сума</span><b id="cdSum">0 ₴</b></div>
-          <button class="cd-cta" onclick="startCheckout()">Замовити в 1 клік
+          <button class="cd-cta" onclick="startCheckout()"><span id="cdCheckoutLabel">Замовити в 1 клік</span>
             <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div class="cd-bene"><span>✓ Безкоштовний обмін</span><span>✓ Новою Поштою</span><span>✓ Оплата частинами</span></div>
         </div>
@@ -2950,6 +2950,7 @@ video[src*="/assets/hunk-thermo-barefoot-women/"] {
         </div>
       </div>
 
+      <p class="primary-aganta-note" id="m_primary_aganta_note" hidden></p>
       <div class="modal-cta">
         <button class="btn primary" id="m_buy" onclick="addToCart()">В кошик</button>
         <button class="btn ghost" onclick="toast('Додано в обране ♥')">♡ Закладки</button>
@@ -4129,7 +4130,7 @@ function renderFeatured(){
     const hasSale = row.variants.some(v=>v.sizes && v.sizes[0] && v.sizes[0].price_old);
     const oldMin = hasSale ? Math.max(...row.variants.map(v=>parseFloat((v.sizes && v.sizes[0] && v.sizes[0].price_old) || 0))) : 0;
     const priceText = ('від ' + Math.round(minP).toLocaleString('uk-UA') + ' \u20b4');
-    const priceOld = fam === 'SHAPE' ? '' : (oldMin > 0 ? '<s>' + Math.round(oldMin).toLocaleString('uk-UA') + ' \u20b4</s>' : '');
+    const priceOld = (fam === 'SHAPE' || fam === 'Thermo') ? '' : (oldMin > 0 ? '<s>' + Math.round(oldMin).toLocaleString('uk-UA') + ' \u20b4</s>' : '');
 
     const serialTxt = meta.serial + '-' + String(photos.length).padStart(2,'0');
     const famSoldOut = Array.isArray(row.variants) && row.variants.length>0 && row.variants.every(v=>isSoldOut(v));
@@ -4144,7 +4145,7 @@ function renderFeatured(){
       <div class="feat-left">
         <div class="feat-top">
           <div class="feat-serial">SRL \u00b7 <b>${serialTxt}</b></div>
-          <div class="feat-bracket">${meta.badge}</div>
+          <div class="feat-bracket" data-base-badge="${meta.badge}">${isPrimaryAgantaThermo(initialUid) ? "ВИРОБНИЦТВО "+primaryAgantaLead().toUpperCase() : meta.badge}</div>
         </div>
         <div class="feat-mid">
           <div class="feat-tagline">${meta.tag}</div>
@@ -4187,6 +4188,8 @@ function renderFeatured(){
         // v128: remember which variant is currently displayed so a click on
         // the photo/Деталі opens the right modal — used by __featOpen().
         if (sw.dataset.uid) card.dataset.activeUid = sw.dataset.uid;
+        const bracket = card.querySelector('.feat-bracket[data-base-badge]');
+        if (bracket) bracket.textContent = isPrimaryAgantaThermo(sw.dataset.uid) ? 'ВИРОБНИЦТВО '+primaryAgantaLead().toUpperCase() : bracket.dataset.baseBadge;
       });
     });
   });
@@ -4485,8 +4488,11 @@ function renderHeroSide(i){
 })();
 
 /* ————— MODAL ————— */
-// Pilot: the two published colours of article Ю11. Other SKUs keep their current flow.
-function isYu11Card(uid){ return uid === '809858137952' || uid === '806938391602'; }
+// Preserve the existing Ю11 pilot and reuse its mobile purchase bar for Aganta Thermo Black only.
+function isPrimaryAgantaThermo(uid){ return String(uid||'') === '550020260921'; }
+function primaryAgantaLead(){ return '7–12 днів'; }
+function cartHasPrimaryAganta(){ return (CART.items||[]).some(item=>isPrimaryAgantaThermo(item.uid)); }
+function isYu11Card(uid){ return uid === '809858137952' || uid === '806938391602' || isPrimaryAgantaThermo(uid); }
 function yu11Selected(){
   return document.querySelector('#m_sizes .size-btn.selected:not(:disabled)');
 }
@@ -4552,6 +4558,11 @@ function openModal(uid, initialSeason){
   const p = findProduct(uid);
   if(!p) return;
   const overlay = document.getElementById('modal'), yu11 = isYu11Card(String(p.uid));
+  const primaryAganta = isPrimaryAgantaThermo(uid);
+  overlay.classList.toggle('primary-aganta',primaryAganta);
+  const agantaNote = document.getElementById('m_primary_aganta_note');
+  agantaNote.hidden = !primaryAganta;
+  agantaNote.textContent = primaryAganta ? 'Виготовлення '+primaryAgantaLead()+' · доставка Новою Поштою окремо · гарантія 1 рік' : '';
   const hasShoeWarranty = !['tees','insole'].includes(String(p.family||'').trim().toLowerCase());
   overlay.classList.toggle('has-shoe-warranty',hasShoeWarranty);
   document.getElementById('m_warranty').hidden = !hasShoeWarranty;
@@ -4600,7 +4611,7 @@ function openModal(uid, initialSeason){
   const price = parseFloat(p.price)||0;
   const oldP = (p.sizes && p.sizes[0] && p.sizes[0].price_old) || '';
   let priceHtml = '<span class="cur">' + priceNum(price) + ' ₴</span>';
-  if(oldP){
+  if(oldP && (!isPrimaryAgantaThermo(p.uid) || Number(oldP)>price)){
     priceHtml += '<span class="was">' + priceNum(oldP) + ' ₴</span>';
     const pct = Math.round(100-(price/oldP)*100);
     priceHtml += '<span class="save">−' + pct + '%</span>';
@@ -4804,7 +4815,7 @@ function openModal(uid, initialSeason){
     const topEl = document.getElementById('m_spec_top'); if(topEl) topEl.textContent = fm.top;
     const soleEl = document.getElementById('m_spec_sole'); if(soleEl) soleEl.textContent = fm.sole;
     /* v181: Thermo шьётся дольше — 12–14 дней вместо 4–10 */
-    const etaEl = document.getElementById('m_spec_eta'); if(etaEl) etaEl.textContent = p.family === '02' ? '10—14 днів' : isNativeThermoFamily(p.family) ? '12—14 днів' : '4—10 днів';
+    const etaEl = document.getElementById('m_spec_eta'); if(etaEl) etaEl.textContent = primaryAganta ? primaryAgantaLead() : p.family === '02' ? '10—14 днів' : isNativeThermoFamily(p.family) ? '12—14 днів' : '4—10 днів';
   } catch(e){}
   const mtEl = document.getElementById('m_materials');
   if(mtEl){
@@ -4814,6 +4825,7 @@ function openModal(uid, initialSeason){
   // Опис — прибираємо дублювання з матеріалами, але залишаємо осінній опис Cordura.
   let desc = (p.text||'').replace(/<div[^>]*>/g,'').replace(/<\/div>/g,'');
   desc = window.ulteraAutumnText(desc);
+  if(primaryAganta) desc = desc.replace(/Термін виробництва\s+\d+\s*[-–—]\s*\d+\s*днів\.?/gi,'Термін виробництва '+primaryAgantaLead()+'.');
   if (['Thermo','Hunk Thermo','Aganta Thermo','Hunk Thermo BRFT W','Travel Thermo','WAVE2 Thermo'].includes(p.family)) desc = desc.replace(/−15/g,'−18');
   // приберемо рядки-списки з матеріалами та технічні дублікати
   desc = desc.split(/<br\s*\/?>|\n/).filter(line => {
@@ -4996,7 +5008,7 @@ function pickSeason(btn, id, label){
   const total = base + extra;
   const oldP = (p.sizes && p.sizes[0] && p.sizes[0].price_old) || '';
   let priceHtml = '<span class="cur">' + priceNum(total) + ' ₴</span>';
-  if(oldP){
+  if(oldP && (!isPrimaryAgantaThermo(p.uid) || Number(oldP)>base)){
     priceHtml += '<span class="was">' + priceNum(parseFloat(oldP)+extra) + ' ₴</span>';
     const pct = Math.round(100-(total/(parseFloat(oldP)+extra))*100);
     if(pct > 0) priceHtml += '<span class="save">−' + pct + '%</span>';
@@ -5211,6 +5223,9 @@ function closeCart(){
 
 function renderCart(){
   CART.refreshPrices();
+  const primaryAgantaCart = cartHasPrimaryAganta();
+  document.getElementById('cartDrawer').classList.toggle('primary-aganta-cart',primaryAgantaCart);
+  document.getElementById('cdCheckoutLabel').textContent = primaryAgantaCart ? 'Перейти до оформлення' : 'Замовити в 1 клік';
   document.getElementById('cdCount').textContent = '(' + CART.count() + ')';
   const empty = document.getElementById('cdEmpty');
   const wrap  = document.getElementById('cdListWrap');
@@ -5228,7 +5243,7 @@ function renderCart(){
       '<div class="cd-item-info">' +
         '<div class="cd-item-t">'+it.title+'</div>' +
         '<div class="cd-item-meta">'+(it.color_name||'')+' · розмір '+(it.size||'—')+'</div>' +
-        (window.ULTERA_BF_FULFILLMENT?.cartHtml(it.uid)||'') +
+        (isPrimaryAgantaThermo(it.uid) ? '<div class="cd-primary-lead">Виготовлення '+primaryAgantaLead()+' · доставка окремо</div>' : (window.ULTERA_BF_FULFILLMENT?.cartHtml(it.uid)||'')) +
         (campaignQtyLimit(it)===1 ? '<span class="cd-single-pair">1 пара</span>' : '<div class="cd-item-qty"><button onclick="cartQty('+i+',-1)">−</button><b>'+(it.qty||1)+'</b><button onclick="cartQty('+i+',1)"'+((it.qty||1)>=campaignQtyLimit(it)?' disabled':'')+'>+</button></div>') +
       '</div>' +
       '<div>' +
@@ -5490,6 +5505,7 @@ function startCheckout(){
   const __ip = document.getElementById('wPromo'); if(__ip) __ip.value = '';
   const __st = document.getElementById('wPromoStatus'); if(__st){ __st.className='cd-promo-status'; __st.textContent=''; }
   showStep('form');
+  if(cartHasPrimaryAganta()) document.querySelector('.cd-pane[data-pane="form"]').scrollTop = 0;
   renderSummary();
 }
 function showStep(n){
@@ -5504,7 +5520,8 @@ function renderSummary(){
   const w = CART.wizard || {};
   const sumEl = document.getElementById('wSummary');
   if(!sumEl) return;
-  if(!w.fio && !w.phone && !w.city){ sumEl.innerHTML = ''; return; }
+  const primaryAgantaCart = cartHasPrimaryAganta();
+  if(!primaryAgantaCart && !w.fio && !w.phone && !w.city){ sumEl.innerHTML = ''; return; }
   const total = Math.round(CART.total()).toLocaleString('uk-UA');
   const icUser  = '<svg class="s-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>';
   const icPin   = '<svg class="s-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-7 8-13a8 8 0 0 0-16 0c0 6 8 13 8 13z"/><circle cx="12" cy="9" r="2.5"/></svg>';
@@ -5515,13 +5532,14 @@ function renderSummary(){
       '<div class="s-item-info">' +
         '<div class="s-item-t">' + it.title + '</div>' +
         '<div class="s-item-meta">' + (it.color_name||'') + ' · р.' + (it.size||'—') + (it.qty>1 ? ' × '+it.qty : '') + '</div>' +
+        (isPrimaryAgantaThermo(it.uid) ? '<div class="cd-primary-lead">Виготовлення '+primaryAgantaLead()+'</div>' : '') +
       '</div>' +
       '<div class="s-item-price">' + Math.round(parseFloat(it.price)||0).toLocaleString('uk-UA') + ' ₴</div>' +
     '</div>'
   ).join('');
   const contactHtml = (w.fio || w.phone) ? ('<div class="s-row">' + icUser + '<div><b>' + (w.fio||'—') + '</b><span>' + (w.phone||'—') + '</span></div></div>') : '';
   const addrHtml    = (w.city || w.wh)   ? ('<div class="s-row">' + icPin  + '<div><b>' + (w.city||'—') + '</b><span>' + (w.wh||'—') + '</span></div></div>' +
-                                             '<div class="s-row s-eta">' + icTruck + '<div><b>' + (((CART.items||[]).some(function(x){ return isNativeThermoFamily(String(x.family||'')); })) ? '12–14 днів' : '4–10 днів') + '</b><span>Нова Пошта</span></div></div>') : '';
+                                             '<div class="s-row s-eta">' + icTruck + '<div><b>' + (primaryAgantaCart ? 'Доставка після виготовлення' : (((CART.items||[]).some(function(x){ return isNativeThermoFamily(String(x.family||'')); })) ? '12–14 днів' : '4–10 днів')) + '</b><span>Нова Пошта</span></div></div>') : '';
   sumEl.innerHTML =
     '<div class="s-card">' +
       contactHtml + addrHtml +
@@ -5541,8 +5559,13 @@ function renderSummary(){
         }
         return '<div class="s-total"><span>Разом</span><b>' + total + ' ₴</b></div>';
       })() +
+      (primaryAgantaCart && document.querySelector('input[name="pm"]:checked')?.value==='np'
+        ? '<div class="cd-primary-split"><b>Передоплата зараз: 200 ₴</b><span>При отриманні: '+priceNum(Math.max(0,promoFinalTotal()-200))+' ₴, доставка окремо</span></div>' : '') +
     '</div>';
 }
+document.getElementById('cdWizard').addEventListener('change',function(event){
+  if(event.target?.name==='pm' && cartHasPrimaryAganta()) renderSummary();
+});
 /* ----- Promo codes (hardcoded — server re-validates) ----- */
 const ULTERA_PROMOS = { 'SALE1': 5 };  // code => percent off (server validates via /api/validate-promo + decrements atomically at checkout)
 // [v118 2026-05-05] SALE1 не накладається на лінії promoSecond (Shape −30% друга пара).
@@ -8322,6 +8345,18 @@ insertWomanDivider();
   .yu11-guide{text-align:left;font-size:12px;line-height:1.25;min-height:32px;padding:4px 3px 3px 0}
   .yu11-action{min-width:0;min-height:48px;padding:9px 12px;border:0;border-radius:11px;background:#19291f;color:#fff;font:700 15px/1.2 var(--font-sans);cursor:pointer}
   .yu11-action:disabled{background:#d9e1d9;color:#45594a;cursor:default}
+}
+</style>
+<style>
+.primary-aganta-note[hidden]{display:none}
+.primary-aganta-note,.cd-primary-lead{color:#42523e;font-weight:650;font-size:13px;line-height:1.4;margin:5px 0}
+.cd-primary-split{display:grid;gap:2px;padding:10px 0 2px;font-size:14px;line-height:1.45}
+@media(max-width:760px){
+ .primary-aganta-cart .cd-panel{max-width:100%;bottom:0}
+ .primary-aganta-cart .cd-pane[data-pane="form"]{overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+ .primary-aganta-cart :is(.cd-field input,.cd-radio span){font-size:16px}
+ .primary-aganta-cart .cd-radio{min-height:44px}
+ .primary-aganta-cart .cd-cta{min-height:48px;letter-spacing:.07em}
 }
 </style>
 <link rel="stylesheet" href="/assets/insole-upsell.css?v=20261103-choice">
