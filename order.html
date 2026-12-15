@@ -36,6 +36,7 @@ h1{font-size:clamp(22px,5vw,30px);font-weight:800;letter-spacing:-.01em;margin:0
 .banner{border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:18px;display:none}
 .banner.ok{background:var(--mint);color:#1f4d22;display:block}
 .banner.bad{background:#ffe1da;color:#7d271b;display:block}
+.banner.info{background:#fff2d5;color:#654611;display:block}
 /* phone gate */
 .gate input{
   width:100%;font-family:var(--font-mono);font-size:16px;padding:14px 14px;
@@ -101,7 +102,7 @@ button.cta:disabled{opacity:.5;cursor:default}
     <a class="back" href="/">← на сайт</a>
   </header>
 
-  <div id="payBanner" class="banner"></div>
+  <div id="payBanner" class="banner" role="status"></div>
 
   <h1>Відстеження замовлення</h1>
   <p class="sub">Введіть номер телефону, вказаний при оформленні, щоб переглянути статус і ТТН.</p>
@@ -147,7 +148,8 @@ button.cta:disabled{opacity:.5;cursor:default}
       <div class="kv"><span class="k">Телефон</span><span class="v" id="rPhone"></span></div>
       <div class="kv" id="cityRow"><span class="k">Місто</span><span class="v" id="rCity"></span></div>
       <div class="kv" id="branchRow"><span class="k">Відділення</span><span class="v" id="rBranch"></span></div>
-      <div class="kv"><span class="k">Оплата</span><span class="v" id="rPay"></span></div>
+      <div class="kv"><span class="k">Спосіб оплати</span><span class="v" id="rPay"></span></div>
+      <div class="kv hidden" id="payStatusRow"><span class="k">Статус оплати</span><span class="v" id="rPayStatus"></span></div>
     </div>
 
     <button id="refreshBtn" class="refresh">оновити статус</button>
@@ -168,19 +170,15 @@ button.cta:disabled{opacity:.5;cursor:default}
   var qs = new URLSearchParams(location.search);
   var ref = (qs.get('ref') || qs.get('order') || '').trim();
   var paid = qs.get('paid');
-  var pstatus = qs.get('pstatus') || '';
   var LS_KEY = 'ulteraTrackPhone:' + ref;
 
   var $ = function(id){ return document.getElementById(id); };
 
-  // payment banner
+  // The return URL may prompt a lookup, but it cannot establish the result.
   var pb = $('payBanner');
-  if (paid === '1') {
-    pb.className = 'banner ok';
-    pb.textContent = '✓ Оплату отримано. Дякуємо за замовлення!';
-  } else if (paid === '0') {
-    pb.className = 'banner bad';
-    pb.textContent = '✕ Оплата не пройшла' + (pstatus ? ' (' + pstatus + ')' : '') + '. Ви можете повторити оплату або зв’язатися з нами.';
+  if (paid === '1' || paid === '0') {
+    pb.className = 'banner info';
+    pb.textContent = 'Перевірте статус оплати за номером телефону.';
   }
 
   $('refChip').textContent = ref || 'не вказано';
@@ -264,7 +262,17 @@ button.cta:disabled{opacity:.5;cursor:default}
     var branch = (d.delivery && d.delivery.branch) || '';
     if (city) $('rCity').textContent = city; else $('cityRow').classList.add('hidden');
     if (branch) $('rBranch').textContent = branch; else $('branchRow').classList.add('hidden');
-    $('rPay').textContent = (d.payment && d.payment.label) || '—';
+    var payment = d.payment || {};
+    $('rPay').textContent = payment.label || '—';
+    var confirmation = payment.confirmation;
+    $('payStatusRow').classList.toggle('hidden', !confirmation);
+    $('rPayStatus').textContent = confirmation ? confirmation.label : '';
+    pb.className = 'banner';
+    pb.textContent = '';
+    if (confirmation) {
+      pb.className = 'banner ' + (confirmation.tone === 'ok' || confirmation.tone === 'bad' ? confirmation.tone : 'info');
+      pb.textContent = confirmation.detail;
+    }
   }
 
   var loading = false;

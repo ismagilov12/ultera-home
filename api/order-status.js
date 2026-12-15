@@ -161,7 +161,24 @@ function deriveStage(label, group) {
 
 const STAGE_LABELS = ['', 'Прийнято', 'Підтверджено', 'Відправлено', 'Доставлено'];
 
-function paymentLabel(method, status) {
+const { describeOnlinePayment } = require('../lib/order-payment-status.cjs');
+
+async function fetchOnlinePayment(ref, total) {
+  const query = new URLSearchParams({
+    order_ref: 'eq.' + ref,
+    select: 'transaction_status,amount,currency',
+    limit: '32'
+  });
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/wayforpay_events?' + query, {
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, Accept: 'application/json' },
+      signal: AbortSignal.timeout(2500)
+    });
+    return describeOnlinePayment(r.ok ? await r.json() : null, total);
+  } catch (_) { return describeOnlinePayment(null, total); }
+}
+
+function paymentLabel(method) {
   const m = String(method || '').toLowerCase();
   if (m === 'parts') return 'Оплата частинами';
   if (m === 'card') return 'Оплата карткою онлайн';
@@ -231,6 +248,8 @@ module.exports = async function handler(req, res) {
   if (!phoneMatches(phone, order.customer_phone)) return res.status(403).json(GENERIC_DENY);
 
   // ---- Resolve status: live KeyCRM first, then cached columns ----
+  const method = String(order.payment_method || 'np').toLowerCase();
+  const onlinePayment = (method === 'parts' || method === 'card') ? fetchOnlinePayment(ref, order.total) : null;
   const statusMap = (await loadStatusMapFromSupabase(SUPABASE_URL, SUPABASE_KEY)) || DEFAULT_STATUS_MAP;
 
   let label = order.keycrm_status_name || null;
@@ -278,9 +297,10 @@ module.exports = async function handler(req, res) {
       branch: order.delivery_branch || ''
     },
     payment: {
-      method: order.payment_method || 'np',
-      status: order.payment_status || null,
-      label: paymentLabel(order.payment_method, order.payment_status)
+      method,
+      status: onlinePayment ? null : (order.payment_status || null),
+      label: paymentLabel(method),
+      confirmation: onlinePayment ? await onlinePayment : null
     },
     items: safeItems(order.items),
     total: order.total != null ? Number(order.total) : null,
