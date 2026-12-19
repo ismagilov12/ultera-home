@@ -5247,7 +5247,7 @@ function renderCart(){
       '<div class="cd-item-info">' +
         '<div class="cd-item-t">'+it.title+'</div>' +
         '<div class="cd-item-meta">'+(it.color_name||'')+' · розмір '+(it.size||'—')+'</div>' +
-        (isPrimaryAgantaThermo(it.uid) ? '<div class="cd-primary-lead">Виготовлення '+primaryAgantaLead()+' · доставка окремо</div>' : (window.ULTERA_BF_FULFILLMENT?.cartHtml(it.uid)||'')) +
+        (isPrimaryAgantaThermo(it.uid) ? '<div class="cd-primary-lead">Виготовлення '+primaryAgantaLead()+'</div>' : (window.ULTERA_BF_FULFILLMENT?.cartHtml(it.uid)||'')) +
         (campaignQtyLimit(it)===1 ? '<span class="cd-single-pair">1 пара</span>' : '<div class="cd-item-qty"><button onclick="cartQty('+i+',-1)">−</button><b>'+(it.qty||1)+'</b><button onclick="cartQty('+i+',1)"'+((it.qty||1)>=campaignQtyLimit(it)?' disabled':'')+'>+</button></div>') +
       '</div>' +
       '<div>' +
@@ -5564,7 +5564,7 @@ function renderSummary(){
         return '<div class="s-total"><span>Разом</span><b>' + total + ' ₴</b></div>';
       })() +
       (primaryAgantaCart && document.querySelector('input[name="pm"]:checked')?.value==='np'
-        ? '<div class="cd-primary-split"><b>Передоплата зараз: 200 ₴</b><span>При отриманні: '+priceNum(Math.max(0,promoFinalTotal()-200))+' ₴, доставка окремо</span></div>' : '') +
+        ? '<div class="cd-primary-split"><b>Передоплата зараз: 200 ₴</b><span>При отриманні: '+priceNum(Math.max(0,promoFinalTotal()-200))+' ₴</span></div>' : '') +
     '</div>';
 }
 document.getElementById('cdWizard').addEventListener('change',function(event){
